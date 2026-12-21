@@ -20,10 +20,10 @@
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
-    130% 130% at 50% 50%,
-    rgba(9, 7, 14, 0) 30%,
-    rgba(9, 7, 14, 0.55) 72%,
-    rgba(9, 7, 14, 0.92) 100%
+    140% 140% at 50% 50%,
+    rgba(9, 7, 14, 0) 45%,
+    rgba(9, 7, 14, 0.3) 80%,
+    rgba(9, 7, 14, 0.68) 100%
   );
 }
 
@@ -39,6 +39,7 @@
 .opening__title {
   margin: 0;
   max-inline-size: 18ch;
+  padding: 0.3em 0.6em;
   font-size: clamp(28px, 7vw, 62px);
   font-weight: 400;
   line-height: 1.12;
@@ -46,7 +47,15 @@
   text-align: center;
   text-wrap: balance;
   color: var(--prism-ink);
-  text-shadow: 0 0 40px rgba(113, 23, 184, 0.6);
+  /* A soft dark pool under the words keeps them readable over the neon. */
+  background: radial-gradient(
+    closest-side,
+    rgba(9, 7, 14, 0.72),
+    rgba(9, 7, 14, 0) 100%
+  );
+  text-shadow:
+    0 0 14px rgba(9, 7, 14, 0.9),
+    0 0 40px rgba(113, 23, 184, 0.75);
 }
 
 .opening__hint {
