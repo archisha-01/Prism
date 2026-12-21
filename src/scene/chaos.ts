@@ -1,7 +1,7 @@
 import type { SceneFrame } from './frame'
 import { SEGMENTS } from './kaleidoscope'
 import { clamp01, easeOutBack, lerp, smoothstep } from './math'
-import { PRISM_COLORS, withAlpha } from './palette'
+import { settlePalette, withAlpha, type Palette } from './palette'
 import { strokeNeon, traceSharp, type Point } from './shapes'
 
 /** Scroll point where the shards have finished snapping into place. */
@@ -35,7 +35,8 @@ const SLOTS: Slot[] = [
 /** One shard, with both the place it belongs and the place it starts. */
 type Piece = {
   points: Point[]
-  color: string
+  /** Which slot of the palette this shard uses. Resolved to a colour when drawn. */
+  colorIndex: number
   homeX: number
   homeY: number
   homeTurn: number
@@ -74,7 +75,7 @@ function buildPieces(): Piece[] {
 
         pieces.push({
           points: SHARD_SHAPES[index % SHARD_SHAPES.length],
-          color: PRISM_COLORS[pieces.length % PRISM_COLORS.length],
+          colorIndex: pieces.length % 4,
           homeX: x * Math.cos(base) - y * Math.sin(base),
           homeY: x * Math.sin(base) + y * Math.cos(base),
           homeTurn: base + inside * mirror + slot.turn * mirror,
@@ -95,8 +96,16 @@ function buildPieces(): Piece[] {
 
 const PIECES = buildPieces()
 
-/** Paints one frame of the Chaos scene. Pure draw code, no React and no state. */
-export function drawChaos(ctx: CanvasRenderingContext2D, frame: SceneFrame): void {
+/**
+ * Paints one frame of the Chaos scene. Pure draw code, no React and no state.
+ * `palette` supplies every colour, and it cools towards its second half as the
+ * shards settle: raw red and orange shift into magenta and gold.
+ */
+export function drawChaos(
+  ctx: CanvasRenderingContext2D,
+  frame: SceneFrame,
+  palette: Palette,
+): void {
   const progress = clamp01(frame.progress)
   const { width, height, time, pulse } = frame
 
@@ -107,17 +116,19 @@ export function drawChaos(ctx: CanvasRenderingContext2D, frame: SceneFrame): voi
   // Snap eases past 1 on purpose: the shards overshoot then settle, like a click.
   const snap = easeOutBack(progress / ASSEMBLE_END)
   const settled = clamp01(snap)
+  const settledPalette = settlePalette(palette, settled)
   const breath = 1 + 0.035 * pulse * settled
   const drift = (1 - settled) * reach * 0.05
 
   ctx.save()
   ctx.translate(width / 2, height / 2)
-  paintHalo(ctx, reach, settled, pulse)
+  paintHalo(ctx, reach, settled, pulse, settledPalette)
 
   ctx.globalCompositeOperation = 'source-over'
   ctx.rotate(time * 0.05 * settled)
 
   for (const piece of PIECES) {
+    const color = settledPalette[piece.colorIndex]
     const x =
       lerp(piece.scatterX, piece.homeX, snap) * reach +
       Math.sin(time * piece.driftSpeed + piece.driftPhase) * drift
@@ -133,11 +144,11 @@ export function drawChaos(ctx: CanvasRenderingContext2D, frame: SceneFrame): voi
     ctx.scale(size, size)
 
     traceSharp(ctx, piece.points)
-    ctx.fillStyle = withAlpha(piece.color, 0.42)
+    ctx.fillStyle = withAlpha(color, 0.42)
     ctx.fill()
 
     ctx.globalCompositeOperation = 'lighter'
-    strokeNeon(ctx, piece.color, 0.95, 1.6 / size, 5 / size)
+    strokeNeon(ctx, color, 0.95, 1.6 / size, 5 / size)
     ctx.restore()
   }
 
@@ -150,13 +161,14 @@ function paintHalo(
   reach: number,
   settled: number,
   pulse: number,
+  palette: Palette,
 ): void {
   const strength = 0.12 + 0.55 * settled + 0.05 * pulse
   const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * lerp(0.2, 1.05, settled))
-  gradient.addColorStop(0, withAlpha(PRISM_COLORS[0], 0.4 * strength))
-  gradient.addColorStop(0.4, withAlpha(PRISM_COLORS[1], 0.24 * strength))
-  gradient.addColorStop(0.75, withAlpha(PRISM_COLORS[2], 0.1 * strength))
-  gradient.addColorStop(1, withAlpha(PRISM_COLORS[2], 0))
+  gradient.addColorStop(0, withAlpha(palette[0], 0.4 * strength))
+  gradient.addColorStop(0.4, withAlpha(palette[1], 0.24 * strength))
+  gradient.addColorStop(0.75, withAlpha(palette[2], 0.1 * strength))
+  gradient.addColorStop(1, withAlpha(palette[2], 0))
 
   ctx.save()
   ctx.globalCompositeOperation = 'lighter'
@@ -165,11 +177,19 @@ function paintHalo(
   ctx.restore()
 }
 
-/** When the message under the assembled pattern should start and stop fading in. */
-const MESSAGE_FADE_IN = 0.72
-const MESSAGE_FADE_DONE = 0.88
+/**
+ * When the message fades in, as a share of the way the shards travel towards
+ * snapping together: it starts at 35% and is fully shown by 60%, so you can read
+ * it while the pieces are still settling.
+ */
+const MESSAGE_FADE_START = 0.35
+const MESSAGE_FADE_DONE = 0.6
 
 /** How visible the closing line should be for a given scroll progress. */
 export function messageOpacity(progress: number): number {
-  return smoothstep(MESSAGE_FADE_IN, MESSAGE_FADE_DONE, progress)
+  return smoothstep(
+    ASSEMBLE_END * MESSAGE_FADE_START,
+    ASSEMBLE_END * MESSAGE_FADE_DONE,
+    progress,
+  )
 }

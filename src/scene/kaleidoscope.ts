@@ -1,6 +1,6 @@
 import type { SceneFrame } from './frame'
 import { clamp01, easeInOutCubic, lerp, rad, smoothstep } from './math'
-import { PRISM_COLORS, withAlpha } from './palette'
+import { withAlpha, type Palette } from './palette'
 
 /** How many mirrored wedges the finished bloom is built from. */
 export const SEGMENTS = 8
@@ -24,10 +24,14 @@ const MID_SHARD: Polar[] = [[0.27, 0.1], [0.47, 0.96], [0.64, 0.6], [0.5, 0.1]]
 const OUTER_SHARD: Polar[] = [[0.56, 0.26], [0.84, 0.99], [1, 0.38], [0.68, 0.05]]
 const SPINE: Polar[] = [[0.14, 0.03], [0.44, 0.12], [0.76, 0.03], [0.44, 0]]
 
-/** Paints one frame of the opening scene. Pure draw code, no React and no state. */
+/**
+ * Paints one frame of the opening scene. Pure draw code, no React and no state.
+ * `palette` supplies every colour, so another world can reuse this drawing.
+ */
 export function drawKaleidoscope(
   ctx: CanvasRenderingContext2D,
   frame: SceneFrame,
+  palette: Palette,
 ): void {
   const progress = clamp01(frame.progress)
   const { width, height, time, pulse } = frame
@@ -46,7 +50,7 @@ export function drawKaleidoscope(
   ctx.save()
   ctx.translate(width / 2, height / 2)
 
-  paintGlow(ctx, reach, grow, pulse)
+  paintGlow(ctx, reach, grow, pulse, palette)
 
   // The shards are painted normally (not additively) so their colours stay
   // saturated. Only the glows and edges are added on top, which is what keeps
@@ -63,13 +67,13 @@ export function drawKaleidoscope(
       ctx.save()
       ctx.rotate(angle)
       ctx.scale(1, mirror)
-      paintHalfWedge(ctx, wedgeLength, halfWedge, alpha, wedge, pulse)
+      paintHalfWedge(ctx, wedgeLength, halfWedge, alpha, wedge, pulse, palette)
       ctx.restore()
     }
   }
 
   ctx.globalCompositeOperation = 'source-over'
-  paintCore(ctx, reach * lerp(0.045, 0.11, grow) * breath, 1 - 0.45 * grow, spin, pulse)
+  paintCore(ctx, reach * lerp(0.045, 0.11, grow) * breath, 1 - 0.45 * grow, spin, pulse, palette)
   ctx.restore()
 }
 
@@ -79,14 +83,15 @@ function paintGlow(
   reach: number,
   grow: number,
   pulse: number,
+  palette: Palette,
 ): void {
   const strength = 0.35 + 0.65 * grow + 0.08 * pulse
   const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * lerp(0.4, 1.1, grow))
-  // Purple into pink into cyan: bright but never a white core.
-  gradient.addColorStop(0, withAlpha(PRISM_COLORS[0], 0.5 * strength))
-  gradient.addColorStop(0.35, withAlpha(PRISM_COLORS[1], 0.3 * strength))
-  gradient.addColorStop(0.7, withAlpha(PRISM_COLORS[2], 0.12 * strength))
-  gradient.addColorStop(1, withAlpha(PRISM_COLORS[2], 0))
+  // Main colour into accent into second accent: bright but never a white core.
+  gradient.addColorStop(0, withAlpha(palette[0], 0.5 * strength))
+  gradient.addColorStop(0.35, withAlpha(palette[1], 0.3 * strength))
+  gradient.addColorStop(0.7, withAlpha(palette[2], 0.12 * strength))
+  gradient.addColorStop(1, withAlpha(palette[2], 0))
 
   ctx.save()
   ctx.globalCompositeOperation = 'lighter'
@@ -106,6 +111,7 @@ function paintHalfWedge(
   alpha: number,
   wedge: number,
   pulse: number,
+  palette: Palette,
 ): void {
   const size = length * (1 + 0.06 * pulse)
 
@@ -113,8 +119,8 @@ function paintHalfWedge(
   traceWedge(ctx, length * 1.14, halfWedge)
   ctx.clip()
 
-  const offset = wedge % PRISM_COLORS.length
-  const colour = (step: number) => PRISM_COLORS[(offset + step) % PRISM_COLORS.length]
+  const offset = wedge % palette.length
+  const colour = (step: number) => palette[(offset + step) % palette.length]
 
   // A faint tinted pane, so every wedge reads as its own sheet of glass.
   traceWedge(ctx, size * 1.02, halfWedge)
@@ -236,13 +242,14 @@ function paintCore(
   alpha: number,
   spin: number,
   pulse: number,
+  palette: Palette,
 ): void {
   const swell = 1 + 0.07 * pulse
   const tip = radius * swell
 
   for (let petal = 0; petal < CORE_PETALS; petal += 1) {
     const angle = spin * 0.6 + (petal / CORE_PETALS) * Math.PI * 2
-    const color = PRISM_COLORS[petal % PRISM_COLORS.length]
+    const color = palette[petal % palette.length]
 
     ctx.save()
     ctx.rotate(angle)
@@ -265,7 +272,7 @@ function paintCore(
   // Bright heart, plus a thin ring of light around it.
   ctx.beginPath()
   ctx.arc(0, 0, radius * 0.3 * swell, 0, Math.PI * 2)
-  ctx.fillStyle = withAlpha(PRISM_COLORS[3], 0.9 * alpha)
+  ctx.fillStyle = withAlpha(palette[3], 0.9 * alpha)
   ctx.fill()
 
   ctx.save()
@@ -273,7 +280,7 @@ function paintCore(
   ctx.beginPath()
   ctx.arc(0, 0, radius * 0.46 * swell, 0, Math.PI * 2)
   ctx.lineWidth = Math.max(1, Math.min(2, radius * 0.03))
-  ctx.strokeStyle = withAlpha(PRISM_COLORS[2], 0.7 * alpha)
+  ctx.strokeStyle = withAlpha(palette[2], 0.7 * alpha)
   ctx.stroke()
   ctx.restore()
 }

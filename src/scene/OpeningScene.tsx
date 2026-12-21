@@ -2,9 +2,14 @@ import { useCallback, useRef } from 'react'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { useSceneCanvas } from '../hooks/useSceneCanvas'
 import { useSectionProgress } from '../hooks/useSectionProgress'
+import type { SceneDraw } from './frame'
 import { drawKaleidoscope } from './kaleidoscope'
 import { smoothstep } from './math'
+import { OPENING_PALETTE } from './palette'
 import './opening-scene.css'
+
+/** This world's colours, bound to the shared kaleidoscope drawing. */
+const drawOpening: SceneDraw = (ctx, frame) => drawKaleidoscope(ctx, frame, OPENING_PALETTE)
 
 /**
  * The opening scene. The section is taller than the screen and its stage is
@@ -30,7 +35,7 @@ export function OpeningScene() {
     }
   }, [])
 
-  useSceneCanvas({ canvasRef, progress, reducedMotion, draw: drawKaleidoscope, onFrame: updateOverlay })
+  useSceneCanvas({ canvasRef, progress, reducedMotion, draw: drawOpening, onFrame: updateOverlay })
 
   return (
     <section ref={sectionRef} className="opening">

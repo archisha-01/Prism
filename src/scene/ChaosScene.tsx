@@ -3,7 +3,12 @@ import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { useSceneCanvas } from '../hooks/useSceneCanvas'
 import { useSectionProgress } from '../hooks/useSectionProgress'
 import { drawChaos, messageOpacity } from './chaos'
+import type { SceneDraw } from './frame'
+import { CHAOS_PALETTE } from './palette'
 import './chaos-scene.css'
+
+/** This world's colours, bound to the shared chaos drawing. */
+const drawChaosWorld: SceneDraw = (ctx, frame) => drawChaos(ctx, frame, CHAOS_PALETTE)
 
 /**
  * World 1, "Chaos". Broken neon shards drift across the screen and snap into a
@@ -25,7 +30,7 @@ export function ChaosScene() {
     }
   }, [])
 
-  useSceneCanvas({ canvasRef, progress, reducedMotion, draw: drawChaos, onFrame: updateOverlay })
+  useSceneCanvas({ canvasRef, progress, reducedMotion, draw: drawChaosWorld, onFrame: updateOverlay })
 
   return (
     <section ref={sectionRef} className="chaos">
