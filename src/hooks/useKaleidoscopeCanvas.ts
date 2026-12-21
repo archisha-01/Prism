@@ -1,0 +1,80 @@
+import { useEffect, type RefObject } from 'react'
+import { drawKaleidoscope } from '../scene/kaleidoscope'
+import { clamp01 } from '../scene/math'
+
+/** Bigger than 2 does not look better, it just costs battery. */
+const MAX_PIXEL_RATIO = 2
+/** Seconds for one full in-and-out of the idle pulse. */
+const PULSE_PERIOD = 3.2
+/** How quickly the drawing catches up to the scroll position. */
+const FOLLOW_SPEED = 6
+
+type Options = {
+  canvasRef: RefObject<HTMLCanvasElement | null>
+  progress: { current: number }
+  reducedMotion: boolean
+  /** Called every frame with the smoothed progress, for the text overlay. */
+  onFrame?: (progress: number) => void
+}
+
+/** Keeps the canvas sized to its element and repaints it on every animation frame. */
+export function useKaleidoscopeCanvas({
+  canvasRef,
+  progress,
+  reducedMotion,
+  onFrame,
+}: Options): void {
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    let width = 0
+    let height = 0
+
+    const resize = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+      width = canvas.clientWidth
+      height = canvas.clientHeight
+      canvas.width = Math.max(1, Math.round(width * ratio))
+      canvas.height = Math.max(1, Math.round(height * ratio))
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    }
+    resize()
+
+    const observer = new ResizeObserver(resize)
+    observer.observe(canvas)
+
+    let frame = 0
+    let elapsed = 0
+    let eased = clamp01(progress.current)
+    let previous = performance.now()
+
+    const render = (now: number) => {
+      const delta = Math.min(0.05, (now - previous) / 1000)
+      previous = now
+
+      const target = clamp01(progress.current)
+      if (reducedMotion) {
+        // Reduced motion: follow the scroll exactly, no idle animation at all.
+        eased = target
+      } else {
+        eased += (target - eased) * Math.min(1, FOLLOW_SPEED * delta)
+        elapsed += delta
+      }
+
+      const pulse = reducedMotion ? 0 : Math.sin((elapsed / PULSE_PERIOD) * Math.PI * 2)
+      drawKaleidoscope(ctx, { width, height, progress: eased, time: elapsed, pulse })
+      onFrame?.(eased)
+
+      frame = requestAnimationFrame(render)
+    }
+    frame = requestAnimationFrame(render)
+
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [canvasRef, progress, reducedMotion, onFrame])
+}
