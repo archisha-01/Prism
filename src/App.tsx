@@ -1,7 +1,13 @@
+import { ChaosScene } from './scene/ChaosScene'
 import { OpeningScene } from './scene/OpeningScene'
 
 function App() {
-  return <OpeningScene />
+  return (
+    <main>
+      <OpeningScene />
+      <ChaosScene />
+    </main>
+  )
 }
 
 export default App

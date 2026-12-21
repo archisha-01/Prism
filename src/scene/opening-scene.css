@@ -4,8 +4,17 @@
   block-size: 260svh;
 }
 
+/* The stage is pinned to the screen while its section scrolls by, then it
+   slides away to make room for the next scene. */
+.opening__stage {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100svh;
+  overflow: clip;
+}
+
 .opening__canvas {
-  position: fixed;
+  position: absolute;
   inset: 0;
   display: block;
   inline-size: 100%;
@@ -14,9 +23,8 @@
 }
 
 /* Vignette on top of the canvas, so the bloom fades into the dark edges. */
-.opening::after {
-  content: '';
-  position: fixed;
+.opening__vignette {
+  position: absolute;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
@@ -28,7 +36,7 @@
 }
 
 .opening__copy {
-  position: fixed;
+  position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
@@ -59,7 +67,7 @@
 }
 
 .opening__hint {
-  position: fixed;
+  position: absolute;
   inset-inline: 0;
   inset-block-end: calc(28px + env(safe-area-inset-bottom, 0px));
   display: flex;

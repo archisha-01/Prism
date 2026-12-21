@@ -1,0 +1,175 @@
+import type { SceneFrame } from './frame'
+import { SEGMENTS } from './kaleidoscope'
+import { clamp01, easeOutBack, lerp, smoothstep } from './math'
+import { PRISM_COLORS, withAlpha } from './palette'
+import { strokeNeon, traceSharp, type Point } from './shapes'
+
+/** Scroll point where the shards have finished snapping into place. */
+const ASSEMBLE_END = 0.7
+
+/** A shard shape: sharp corners, drawn around its own centre, radius ~0.5. */
+const SHARD_SHAPES: Point[][] = [
+  [[-0.5, -0.34], [0.52, -0.22], [0.32, 0.46], [-0.44, 0.38]],
+  [[-0.48, -0.42], [0.5, 0.12], [0.08, 0.54], [-0.54, 0.08]],
+  [[-0.06, -0.5], [0.46, 0.22], [-0.04, 0.52], [-0.46, 0.1]],
+]
+
+/** Where each shard sits inside its half-wedge once the pattern is complete. */
+type Slot = {
+  /** Distance from the centre, as a fraction of the wedge length. */
+  distance: number
+  /** Position across the wedge, -1 = centre line, 1 = wedge edge. */
+  spread: number
+  /** Shard size, as a fraction of the wedge length. */
+  size: number
+  /** Extra twist, in radians. */
+  turn: number
+}
+
+const SLOTS: Slot[] = [
+  { distance: 0.32, spread: 0.52, size: 0.3, turn: 0.5 },
+  { distance: 0.63, spread: -0.6, size: 0.24, turn: -0.3 },
+  { distance: 0.88, spread: 0.16, size: 0.19, turn: 0.9 },
+]
+
+/** One shard, with both the place it belongs and the place it starts. */
+type Piece = {
+  points: Point[]
+  color: string
+  homeX: number
+  homeY: number
+  homeTurn: number
+  homeSize: number
+  scatterX: number
+  scatterY: number
+  scatterTurn: number
+  scatterSize: number
+  driftSpeed: number
+  driftPhase: number
+}
+
+/** A small, repeatable random number generator so the scatter is the same every visit. */
+function makeRandom(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0
+    return state / 4294967296
+  }
+}
+
+/** Places one shard into every wedge and its mirror: the full kaleidoscope. */
+function buildPieces(): Piece[] {
+  const random = makeRandom(0x5eed1e)
+  const halfWedge = Math.PI / SEGMENTS
+  const pieces: Piece[] = []
+
+  for (let wedge = 0; wedge < SEGMENTS; wedge += 1) {
+    const base = (wedge / SEGMENTS) * Math.PI * 2
+
+    for (const mirror of [1, -1]) {
+      SLOTS.forEach((slot, index) => {
+        const inside = slot.spread * halfWedge
+        const x = Math.cos(inside) * slot.distance
+        const y = Math.sin(inside) * slot.distance * mirror
+
+        pieces.push({
+          points: SHARD_SHAPES[index % SHARD_SHAPES.length],
+          color: PRISM_COLORS[pieces.length % PRISM_COLORS.length],
+          homeX: x * Math.cos(base) - y * Math.sin(base),
+          homeY: x * Math.sin(base) + y * Math.cos(base),
+          homeTurn: base + inside * mirror + slot.turn * mirror,
+          homeSize: slot.size,
+          scatterX: (random() * 2 - 1) * 0.95,
+          scatterY: (random() * 2 - 1) * 0.95,
+          scatterTurn: base + (random() * 2 - 1) * Math.PI * 1.4,
+          scatterSize: slot.size * (0.45 + random() * 1.15),
+          driftSpeed: 0.12 + random() * 0.32,
+          driftPhase: random() * Math.PI * 2,
+        })
+      })
+    }
+  }
+
+  return pieces
+}
+
+const PIECES = buildPieces()
+
+/** Paints one frame of the Chaos scene. Pure draw code, no React and no state. */
+export function drawChaos(ctx: CanvasRenderingContext2D, frame: SceneFrame): void {
+  const progress = clamp01(frame.progress)
+  const { width, height, time, pulse } = frame
+
+  ctx.clearRect(0, 0, width, height)
+  if (width <= 0 || height <= 0) return
+
+  const reach = Math.hypot(width, height) / 2
+  // Snap eases past 1 on purpose: the shards overshoot then settle, like a click.
+  const snap = easeOutBack(progress / ASSEMBLE_END)
+  const settled = clamp01(snap)
+  const breath = 1 + 0.035 * pulse * settled
+  const drift = (1 - settled) * reach * 0.05
+
+  ctx.save()
+  ctx.translate(width / 2, height / 2)
+  paintHalo(ctx, reach, settled, pulse)
+
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.rotate(time * 0.05 * settled)
+
+  for (const piece of PIECES) {
+    const x =
+      lerp(piece.scatterX, piece.homeX, snap) * reach +
+      Math.sin(time * piece.driftSpeed + piece.driftPhase) * drift
+    const y =
+      lerp(piece.scatterY, piece.homeY, snap) * reach +
+      Math.cos(time * piece.driftSpeed * 0.8 + piece.driftPhase) * drift
+    const turn = lerp(piece.scatterTurn, piece.homeTurn, snap)
+    const size = lerp(piece.scatterSize, piece.homeSize, snap) * reach * breath
+
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(turn)
+    ctx.scale(size, size)
+
+    traceSharp(ctx, piece.points)
+    ctx.fillStyle = withAlpha(piece.color, 0.42)
+    ctx.fill()
+
+    ctx.globalCompositeOperation = 'lighter'
+    strokeNeon(ctx, piece.color, 0.95, 1.6 / size, 5 / size)
+    ctx.restore()
+  }
+
+  ctx.restore()
+}
+
+/** Soft coloured light behind the shards, growing as they come together. */
+function paintHalo(
+  ctx: CanvasRenderingContext2D,
+  reach: number,
+  settled: number,
+  pulse: number,
+): void {
+  const strength = 0.12 + 0.55 * settled + 0.05 * pulse
+  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * lerp(0.2, 1.05, settled))
+  gradient.addColorStop(0, withAlpha(PRISM_COLORS[0], 0.4 * strength))
+  gradient.addColorStop(0.4, withAlpha(PRISM_COLORS[1], 0.24 * strength))
+  gradient.addColorStop(0.75, withAlpha(PRISM_COLORS[2], 0.1 * strength))
+  gradient.addColorStop(1, withAlpha(PRISM_COLORS[2], 0))
+
+  ctx.save()
+  ctx.globalCompositeOperation = 'lighter'
+  ctx.fillStyle = gradient
+  ctx.fillRect(-reach, -reach, reach * 2, reach * 2)
+  ctx.restore()
+}
+
+/** When the message under the assembled pattern should start and stop fading in. */
+const MESSAGE_FADE_IN = 0.72
+const MESSAGE_FADE_DONE = 0.88
+
+/** How visible the closing line should be for a given scroll progress. */
+export function messageOpacity(progress: number): number {
+  return smoothstep(MESSAGE_FADE_IN, MESSAGE_FADE_DONE, progress)
+}

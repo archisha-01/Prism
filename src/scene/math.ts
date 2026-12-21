@@ -16,5 +16,13 @@ export function easeInOutCubic(t: number): number {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
 }
 
+/** Overshoots past 1, then settles back: gives moving shapes a snappy "click". */
+export function easeOutBack(t: number): number {
+  const x = clamp01(t)
+  const back = 1.70158
+  const pull = back + 1
+  return 1 + pull * Math.pow(x - 1, 3) + back * Math.pow(x - 1, 2)
+}
+
 /** Degrees to radians. */
 export const rad = (degrees: number) => (degrees * Math.PI) / 180

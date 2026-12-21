@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from 'react'
-import { drawKaleidoscope } from '../scene/kaleidoscope'
+import type { SceneDraw } from '../scene/frame'
 import { clamp01 } from '../scene/math'
 
 /** Bigger than 2 does not look better, it just costs battery. */
@@ -13,15 +13,22 @@ type Options = {
   canvasRef: RefObject<HTMLCanvasElement | null>
   progress: { current: number }
   reducedMotion: boolean
+  /** The scene's own draw function. Must be stable (a module function or useCallback). */
+  draw: SceneDraw
   /** Called every frame with the smoothed progress, for the text overlay. */
   onFrame?: (progress: number) => void
 }
 
-/** Keeps the canvas sized to its element and repaints it on every animation frame. */
-export function useKaleidoscopeCanvas({
+/**
+ * Keeps a canvas sized to its element and repaints it on every animation frame,
+ * handing each frame to the scene's `draw` function. Scenes that are scrolled
+ * off screen are left alone, so only the one you can see costs any work.
+ */
+export function useSceneCanvas({
   canvasRef,
   progress,
   reducedMotion,
+  draw,
   onFrame,
 }: Options): void {
   useEffect(() => {
@@ -32,6 +39,7 @@ export function useKaleidoscopeCanvas({
 
     let width = 0
     let height = 0
+    let onScreen = true
 
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
@@ -43,8 +51,16 @@ export function useKaleidoscopeCanvas({
     }
     resize()
 
-    const observer = new ResizeObserver(resize)
-    observer.observe(canvas)
+    const sizeObserver = new ResizeObserver(resize)
+    sizeObserver.observe(canvas)
+
+    const onScreenObserver = new IntersectionObserver(
+      (entries) => {
+        onScreen = entries[0]?.isIntersecting ?? true
+      },
+      { threshold: 0 },
+    )
+    onScreenObserver.observe(canvas)
 
     let frame = 0
     let elapsed = 0
@@ -65,7 +81,9 @@ export function useKaleidoscopeCanvas({
       }
 
       const pulse = reducedMotion ? 0 : Math.sin((elapsed / PULSE_PERIOD) * Math.PI * 2)
-      drawKaleidoscope(ctx, { width, height, progress: eased, time: elapsed, pulse })
+      if (onScreen) {
+        draw(ctx, { width, height, progress: eased, time: elapsed, pulse })
+      }
       onFrame?.(eased)
 
       frame = requestAnimationFrame(render)
@@ -74,7 +92,8 @@ export function useKaleidoscopeCanvas({
 
     return () => {
       cancelAnimationFrame(frame)
-      observer.disconnect()
+      sizeObserver.disconnect()
+      onScreenObserver.disconnect()
     }
-  }, [canvasRef, progress, reducedMotion, onFrame])
+  }, [canvasRef, progress, reducedMotion, draw, onFrame])
 }

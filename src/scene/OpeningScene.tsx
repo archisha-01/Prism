@@ -1,20 +1,23 @@
 import { useCallback, useRef } from 'react'
-import { useKaleidoscopeCanvas } from '../hooks/useKaleidoscopeCanvas'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
-import { useScrollProgress } from '../hooks/useScrollProgress'
+import { useSceneCanvas } from '../hooks/useSceneCanvas'
+import { useSectionProgress } from '../hooks/useSectionProgress'
+import { drawKaleidoscope } from './kaleidoscope'
 import { smoothstep } from './math'
 import './opening-scene.css'
 
 /**
- * The opening scene. The page is taller than the screen, the canvas sits fixed
- * behind it, and scrolling drives the kaleidoscope from closed shape to bloom.
+ * The opening scene. The section is taller than the screen and its stage is
+ * pinned to the viewport while you scroll through it, so the scroll drives the
+ * kaleidoscope from a closed shape up to a full bloom.
  */
 export function OpeningScene() {
+  const sectionRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
   const hintRef = useRef<HTMLDivElement>(null)
 
-  const progress = useScrollProgress()
+  const progress = useSectionProgress(sectionRef)
   const reducedMotion = usePrefersReducedMotion()
 
   // Written straight to the DOM so scrolling never re-renders React.
@@ -27,19 +30,23 @@ export function OpeningScene() {
     }
   }, [])
 
-  useKaleidoscopeCanvas({ canvasRef, progress, reducedMotion, onFrame: updateOverlay })
+  useSceneCanvas({ canvasRef, progress, reducedMotion, draw: drawKaleidoscope, onFrame: updateOverlay })
 
   return (
-    <section className="opening">
-      <canvas ref={canvasRef} className="opening__canvas" aria-hidden="true" />
+    <section ref={sectionRef} className="opening">
+      <div className="opening__stage">
+        <canvas ref={canvasRef} className="opening__canvas" aria-hidden="true" />
 
-      <div ref={copyRef} className="opening__copy">
-        <h1 className="opening__title">Look closer. Everything repeats.</h1>
-      </div>
+        <div ref={copyRef} className="opening__copy">
+          <h1 className="opening__title">Look closer. Everything repeats.</h1>
+        </div>
 
-      <div ref={hintRef} className="opening__hint">
-        <span className="opening__hint-label">scroll</span>
-        <span className="opening__hint-line" aria-hidden="true" />
+        <div ref={hintRef} className="opening__hint">
+          <span className="opening__hint-label">scroll</span>
+          <span className="opening__hint-line" aria-hidden="true" />
+        </div>
+
+        <div className="opening__vignette" aria-hidden="true" />
       </div>
     </section>
   )

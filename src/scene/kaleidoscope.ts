@@ -1,3 +1,4 @@
+import type { SceneFrame } from './frame'
 import { clamp01, easeInOutCubic, lerp, rad, smoothstep } from './math'
 import { PRISM_COLORS, withAlpha } from './palette'
 
@@ -13,18 +14,6 @@ const WEDGE_FADE = 0.16
 /** The last of the 8 wedges finishes fading in at this point of the scroll. */
 const WEDGE_SPREAD = 0.72
 
-export type KaleidoscopeFrame = {
-  /** Canvas size in CSS pixels. */
-  width: number
-  height: number
-  /** How far the page is scrolled, 0 = closed shape, 1 = full bloom. */
-  progress: number
-  /** Seconds since the scene started, used for the idle spin and pulsing. */
-  time: number
-  /** Sine wave in -1..1 that drives the slow pulse. Stays 0 for reduced motion. */
-  pulse: number
-}
-
 /** A point written as [distance, angle]. */
 type Polar = readonly [number, number]
 
@@ -38,7 +27,7 @@ const SPINE: Polar[] = [[0.14, 0.03], [0.44, 0.12], [0.76, 0.03], [0.44, 0]]
 /** Paints one frame of the opening scene. Pure draw code, no React and no state. */
 export function drawKaleidoscope(
   ctx: CanvasRenderingContext2D,
-  frame: KaleidoscopeFrame,
+  frame: SceneFrame,
 ): void {
   const progress = clamp01(frame.progress)
   const { width, height, time, pulse } = frame
