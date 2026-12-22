@@ -1,0 +1,67 @@
+/* World 2 "Infinity": a tall section so scrolling can fly the camera through. */
+.infinity {
+  position: relative;
+  block-size: 260svh;
+}
+
+/* Pinned to the screen while its section scrolls by, then it slides away. */
+.infinity__stage {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100svh;
+  overflow: clip;
+}
+
+.infinity__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: pan-y;
+}
+
+/* Same vignette as the other scenes, so they all slide into a dark seam. */
+.infinity__vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    140% 140% at 50% 50%,
+    rgba(9, 7, 14, 0) 45%,
+    rgba(9, 7, 14, 0.3) 80%,
+    rgba(9, 7, 14, 0.68) 100%
+  );
+}
+
+.infinity__message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.infinity__line {
+  margin: 0;
+  max-inline-size: 20ch;
+  padding: 0.35em 0.7em;
+  font-size: clamp(22px, 5.4vw, 46px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--prism-ink);
+  /* A soft dark pool under the words keeps them readable over the neon. */
+  background: radial-gradient(
+    closest-side,
+    rgba(9, 7, 14, 0.72),
+    rgba(9, 7, 14, 0) 100%
+  );
+  text-shadow:
+    0 0 14px rgba(9, 7, 14, 0.9),
+    0 0 40px rgba(43, 107, 255, 0.75);
+}

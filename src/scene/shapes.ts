@@ -13,6 +13,24 @@ export function traceSharp(ctx: CanvasRenderingContext2D, points: Point[]): void
   ctx.closePath()
 }
 
+/** A closed regular polygon centred on the origin: a hexagon when sides is 6. */
+export function tracePolygon(
+  ctx: CanvasRenderingContext2D,
+  radius: number,
+  sides: number,
+  rotation = 0,
+): void {
+  ctx.beginPath()
+  for (let corner = 0; corner < sides; corner += 1) {
+    const angle = rotation + (corner / sides) * Math.PI * 2
+    const x = Math.cos(angle) * radius
+    const y = Math.sin(angle) * radius
+    if (corner === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  }
+  ctx.closePath()
+}
+
 /**
  * Two additive passes over the path you just traced: a wide faint halo first,
  * then a thin bright line. This is what makes an edge look lit up.

@@ -1,4 +1,5 @@
 import { ChaosScene } from './scene/ChaosScene'
+import { InfinityScene } from './scene/InfinityScene'
 import { OpeningScene } from './scene/OpeningScene'
 
 function App() {
@@ -6,6 +7,7 @@ function App() {
     <main>
       <OpeningScene />
       <ChaosScene />
+      <InfinityScene />
     </main>
   )
 }

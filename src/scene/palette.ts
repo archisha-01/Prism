@@ -17,6 +17,12 @@ export const OPENING_PALETTE: Palette = ['#7117B8', '#FF4EAD', '#37E5E5', '#D7FF
  */
 export const CHAOS_PALETTE: Palette = ['#FF2D2D', '#FF7A00', '#FF1F8E', '#FFF3B0']
 
+/**
+ * World 2, "Infinity": cold and electric. Electric blue, cyan, ice white and a
+ * touch of violet, so the tunnel reads as a different world from Chaos.
+ */
+export const INFINITY_PALETTE: Palette = ['#2B6BFF', '#37E5E5', '#E8F6FF', '#7117B8']
+
 /** Turns "#7117B8" + 0.4 into "rgba(113, 23, 184, 0.4)". */
 export function withAlpha(hex: string, alpha: number): string {
   const [red, green, blue] = toChannels(hex)
