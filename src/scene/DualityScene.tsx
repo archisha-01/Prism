@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { useSceneCanvas } from '../hooks/useSceneCanvas'
 import { useSectionProgress } from '../hooks/useSectionProgress'
+import { SECTION_ID } from '../sections'
 import { drawDuality, messageOpacity } from './duality'
 import type { SceneDraw } from './frame'
 import { DUALITY_PALETTE } from './palette'
@@ -41,7 +42,7 @@ export function DualityScene() {
   })
 
   return (
-    <section ref={sectionRef} className="duality">
+    <section ref={sectionRef} className="duality" id={SECTION_ID.duality}>
       <div className="duality__stage">
         <canvas ref={canvasRef} className="duality__canvas" aria-hidden="true" />
 

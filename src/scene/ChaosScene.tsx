@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { useSceneCanvas } from '../hooks/useSceneCanvas'
 import { useSectionProgress } from '../hooks/useSectionProgress'
+import { SECTION_ID } from '../sections'
 import { drawChaos, messageOpacity } from './chaos'
 import type { SceneDraw } from './frame'
 import { CHAOS_PALETTE } from './palette'
@@ -33,7 +34,7 @@ export function ChaosScene() {
   useSceneCanvas({ canvasRef, progress, reducedMotion, draw: drawChaosWorld, onFrame: updateOverlay })
 
   return (
-    <section ref={sectionRef} className="chaos">
+    <section ref={sectionRef} className="chaos" id={SECTION_ID.chaos}>
       <div className="chaos__stage">
         <canvas ref={canvasRef} className="chaos__canvas" aria-hidden="true" />
 

@@ -1,46 +1,17 @@
 import { traceBloom } from './becoming'
 import { SHARD_SHAPES } from './chaos'
 import { traceBlend } from './duality'
+import { HEXAGON, PETAL, SHARD, type EmergenceLayout, type EmergencePiece } from './emergenceLayout'
 import type { SceneFrame } from './frame'
 import { clamp01, easeInOutCubic, easeOutCubic, lerp, smoothstep } from './math'
 import { mixColorsVivid, withAlpha, type EmergencePalette } from './palette'
 import { strokeNeon, tracePolygon, traceSharp, type Point } from './shapes'
-
-/** Twelve wedges around the centre; each is mirrored, giving one full kaleidoscope. */
-const WEDGES = 12
-
-/** The four kinds of shape, one echoing each earlier world. */
-const SHARD = 0
-const HEXAGON = 1
-const PETAL = 2
-const LEAF = 3
 
 /** A hexagon standing on a point, and how round the petal and leaf are drawn. */
 const HEX_TURN = -Math.PI / 2
 const PETAL_BULGE = 0.42
 const LEAF_BULGE = 0.5
 const LEAF_LEAN = 0.28
-
-/**
- * Where each kind of shape sits inside its half-wedge. `distance` is out from the
- * centre and `size` the shape's own radius, both as shares of the screen's reach;
- * `spread` is the position across the wedge (-1 is the centre line) and `turn` an
- * extra twist. One slot per kind, so every wedge mixes all four earlier worlds.
- */
-type Slot = {
-  kind: number
-  distance: number
-  spread: number
-  size: number
-  turn: number
-}
-
-const SLOTS: Slot[] = [
-  { kind: SHARD, distance: 0.38, spread: 0.6, size: 0.19, turn: 0.5 },
-  { kind: HEXAGON, distance: 0.66, spread: -0.6, size: 0.16, turn: 0.1 },
-  { kind: PETAL, distance: 0.92, spread: 0.16, size: 0.15, turn: 1 },
-  { kind: LEAF, distance: 0.22, spread: -0.4, size: 0.13, turn: -0.6 },
-]
 
 /** The point of the scroll where the pieces have finished settling into place. */
 const ASSEMBLE_END = 0.7
@@ -67,73 +38,6 @@ const MESSAGE_FADE_DONE = 0.56
 const MESSAGE_FADE_OUT = 0.84
 const MESSAGE_FADE_GONE = 0.97
 
-/** A piece of an earlier world: where it belongs, and where it starts out in the dark. */
-type Piece = {
-  kind: number
-  /** Which shard outline to use, for the Chaos echoes. */
-  shard: number
-  /** Which earlier world's accent colours this echo. */
-  echo: number
-  homeX: number
-  homeY: number
-  homeTurn: number
-  homeSize: number
-  scatterX: number
-  scatterY: number
-  scatterTurn: number
-  scatterSize: number
-  driftSpeed: number
-  driftPhase: number
-}
-
-/** A small, repeatable random number generator so the scatter is the same every visit. */
-function makeRandom(seed: number): () => number {
-  let state = seed >>> 0
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0
-    return state / 4294967296
-  }
-}
-
-/** Places one echo of every earlier world into every wedge and its mirror. */
-function buildPieces(): Piece[] {
-  const random = makeRandom(0x0e3e6e)
-  const halfWedge = Math.PI / WEDGES
-  const pieces: Piece[] = []
-
-  for (let wedge = 0; wedge < WEDGES; wedge += 1) {
-    const base = (wedge / WEDGES) * Math.PI * 2
-
-    for (const mirror of [1, -1]) {
-      SLOTS.forEach((slot, index) => {
-        const inside = slot.spread * halfWedge
-        const x = Math.cos(inside) * slot.distance
-        const y = Math.sin(inside) * slot.distance * mirror
-
-        pieces.push({
-          kind: slot.kind,
-          shard: (index + wedge) % SHARD_SHAPES.length,
-          echo: index,
-          homeX: x * Math.cos(base) - y * Math.sin(base),
-          homeY: x * Math.sin(base) + y * Math.cos(base),
-          homeTurn: base + inside * mirror + slot.turn * mirror,
-          homeSize: slot.size,
-          scatterX: (random() * 2 - 1) * 0.78,
-          scatterY: (random() * 2 - 1) * 0.78,
-          scatterTurn: base + (random() * 2 - 1) * Math.PI * 1.4,
-          scatterSize: slot.size * (0.4 + random() * 0.5),
-          driftSpeed: 0.1 + random() * 0.3,
-          driftPhase: random() * Math.PI * 2,
-        })
-      })
-    }
-  }
-
-  return pieces
-}
-
-const PIECES = buildPieces()
-
 /**
  * Paints one frame of the Emergence scene. Pure draw code, no React and no state.
  *
@@ -144,11 +48,15 @@ const PIECES = buildPieces()
  * the 70% mark the pattern shines brightest, with a warm golden-white core and rays
  * flowing out, and in the last quarter it dissolves into soft light and fades to
  * near-black. Scrolling back runs the whole thing in reverse.
+ *
+ * `layout` comes from `buildEmergenceLayout(seed)`, so a fresh seed rearranges the
+ * pieces without this drawing code knowing or caring where they came from.
  */
 export function drawEmergence(
   ctx: CanvasRenderingContext2D,
   frame: SceneFrame,
   palette: EmergencePalette,
+  layout: EmergenceLayout,
 ): void {
   const progress = clamp01(frame.progress)
   const { width, height, time, pulse } = frame
@@ -167,8 +75,9 @@ export function drawEmergence(
   const dissolve = smoothstep(DISSOLVE_START, DISSOLVE_END, progress)
   const life = 1 - dissolve
 
-  // Rotation starts fast and eases out to a calm, steady spin.
-  const turn = easeOutCubic(progress) * TURN_SWIRL + time * SPIN_RATE
+  // Rotation starts fast and eases out to a calm, steady spin. The seed picks
+  // which way round it turns.
+  const turn = (easeOutCubic(progress) * TURN_SWIRL + time * SPIN_RATE) * layout.swirl
   // While the pieces are loose they drift a little, so the dark screen stays alive.
   const drift = (1 - settle) * reach * 0.04
 
@@ -178,7 +87,7 @@ export function drawEmergence(
 
   paintHalo(ctx, reach, bright, life, pulse, palette)
 
-  for (const piece of PIECES) {
+  for (const piece of layout.pieces) {
     // Each echo keeps its own world's accent, warming towards the light as it shines.
     const colour = mixColorsVivid(
       palette.echoes[piece.echo],
@@ -212,7 +121,7 @@ export function messageOpacity(progress: number): number {
 /** One echo of an earlier world: a flat, saturated shape with a thin neon edge. */
 function paintPiece(
   ctx: CanvasRenderingContext2D,
-  piece: Piece,
+  piece: EmergencePiece,
   x: number,
   y: number,
   spin: number,

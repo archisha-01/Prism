@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { useSceneCanvas } from '../hooks/useSceneCanvas'
 import { useSectionProgress } from '../hooks/useSectionProgress'
+import { SECTION_ID } from '../sections'
 import type { SceneDraw } from './frame'
 import { drawInfinity, messageOpacity } from './infinity'
 import { INFINITY_PALETTE } from './palette'
@@ -40,7 +41,7 @@ export function InfinityScene() {
   })
 
   return (
-    <section ref={sectionRef} className="infinity">
+    <section ref={sectionRef} className="infinity" id={SECTION_ID.infinity}>
       <div className="infinity__stage">
         <canvas ref={canvasRef} className="infinity__canvas" aria-hidden="true" />
 

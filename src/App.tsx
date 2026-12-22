@@ -1,5 +1,6 @@
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion'
 import { useSmoothScroll } from './hooks/useSmoothScroll'
+import { SectionMenu } from './nav/SectionMenu'
 import { PatternPlayground } from './playground/PatternPlayground'
 import { BecomingScene } from './scene/BecomingScene'
 import { ChaosScene } from './scene/ChaosScene'
@@ -21,6 +22,7 @@ function App() {
       <BecomingScene />
       <EmergenceScene />
       <PatternPlayground />
+      <SectionMenu />
     </main>
   )
 }

@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { useSceneCanvas } from '../hooks/useSceneCanvas'
 import { useSectionProgress } from '../hooks/useSectionProgress'
+import { SECTION_ID } from '../sections'
 import { drawBecoming, messageOpacity } from './becoming'
 import type { SceneDraw } from './frame'
 import { BECOMING_PALETTE } from './palette'
@@ -42,7 +43,7 @@ export function BecomingScene() {
   })
 
   return (
-    <section ref={sectionRef} className="becoming">
+    <section ref={sectionRef} className="becoming" id={SECTION_ID.becoming}>
       <div className="becoming__stage">
         <canvas ref={canvasRef} className="becoming__canvas" aria-hidden="true" />
 

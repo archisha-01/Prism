@@ -41,6 +41,8 @@
   inset: 0;
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 18px;
   padding: 24px;
   pointer-events: none;
 }
@@ -65,6 +67,57 @@
   text-shadow:
     0 0 14px rgba(9, 7, 14, 0.9),
     0 0 40px rgba(113, 23, 184, 0.75);
+}
+
+/* The label under the title and the link beside it. They fade out on the same
+   progress as the title, so they are gone before the bloom fills the screen. */
+.opening__promo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 16px;
+  pointer-events: none;
+}
+
+.opening__promo-label {
+  font-size: 10px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--prism-lime);
+  text-shadow:
+    0 1px 8px rgba(9, 7, 14, 0.95),
+    0 0 22px rgba(9, 7, 14, 0.85);
+}
+
+.opening__promo-link {
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--prism-cyan);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  /* The copy layer ignores the pointer, so the link takes it back for itself. */
+  pointer-events: auto;
+  text-shadow:
+    0 1px 8px rgba(9, 7, 14, 0.95),
+    0 0 22px rgba(9, 7, 14, 0.85);
+}
+
+.opening__promo-link:hover {
+  color: var(--prism-ink);
+}
+
+.opening__promo-link:focus-visible {
+  outline: 2px solid var(--prism-cyan);
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 
 .opening__hint {

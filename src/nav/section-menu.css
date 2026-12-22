@@ -1,0 +1,112 @@
+/* The slim section menu: one small dot per stop, pinned to the right edge.
+   The container itself never takes pointer events, so it can never block
+   scrolling or the page underneath; only the dots are clickable. The fade and
+   the visibility are written straight to this element by the menu, on the same
+   progress that blooms the opening, so there is no transition here to fight it. */
+.section-menu {
+  position: fixed;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  transform: translateY(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding-block: 14px;
+  padding-inline: 12px;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* One stop. A comfortable tap target around a small dot, with the name as a
+   floating label that takes no layout space. */
+.section-menu__item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--prism-ink);
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: 50%;
+}
+
+.section-menu__dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 241, 250, 0.42);
+  background: transparent;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.section-menu__item:hover .section-menu__dot {
+  border-color: var(--prism-cyan);
+}
+
+/* The section you are in: the existing neon look, in a vivid pink. */
+.section-menu__item[aria-current='true'] .section-menu__dot {
+  border-color: var(--prism-pink);
+  background: var(--prism-pink);
+  transform: scale(1.35);
+  box-shadow: 0 0 10px 1px rgba(255, 78, 173, 0.85);
+}
+
+/* The name, shown only on hover or focus, floating to the left of its dot. */
+.section-menu__label {
+  position: absolute;
+  inset-inline-end: calc(100% + 4px);
+  inset-block-start: 50%;
+  transform: translateY(-50%) translateX(4px);
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--prism-ink);
+  opacity: 0;
+  pointer-events: none;
+  text-shadow:
+    0 1px 8px rgba(9, 7, 14, 0.95),
+    0 0 20px rgba(9, 7, 14, 0.85);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.section-menu__item:hover .section-menu__label,
+.section-menu__item:focus-visible .section-menu__label {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* Visible focus on the dot, so the menu is usable from the keyboard. */
+.section-menu__item:focus-visible {
+  outline: 2px solid var(--prism-cyan);
+  outline-offset: 1px;
+}
+
+/* On a touch screen there is no hover: show only the small dots. */
+@media (hover: none) {
+  .section-menu__label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-menu__dot,
+  .section-menu__label {
+    transition: none;
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { scrollToElement } from '../hooks/useSmoothScroll'
+import { PLAYGROUND_ID } from '../sections'
 import { PLAYGROUND_PALETTES, type Universe } from '../scene/palette'
 import { downloadPatternPng } from './exportPng'
 import { buildPattern, LIMITS, MAX_SEED, type PlaygroundSettings } from './pattern'
@@ -219,7 +220,7 @@ export function PatternPlayground() {
   const complexityId = `${uid}-complexity`
 
   return (
-    <section className="playground" aria-labelledby={headingId} ref={sectionRef}>
+    <section className="playground" id={PLAYGROUND_ID} aria-labelledby={headingId} ref={sectionRef}>
       <canvas
         ref={canvasRef}
         className="playground__canvas"
