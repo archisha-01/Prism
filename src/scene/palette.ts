@@ -1,4 +1,4 @@
-import { clamp01 } from './math'
+import { clamp01, lerp } from './math'
 
 /**
  * The four colours of one world, in order:
@@ -68,6 +68,78 @@ export function mixColors(from: string, to: string, amount: number): string {
   const channel = (index: number) =>
     Math.round(source[index] + (target[index] - source[index]) * t)
   return toHex(channel(0), channel(1), channel(2))
+}
+
+/**
+ * Blends two colours the vivid way. Straight averaging turns colours that sit
+ * opposite each other, like amber and teal, into grey mud; this instead walks
+ * the hue the short way round the colour wheel, so the midway colour is a bright
+ * in-between hue rather than a washed-out one. Used where a scene crosses one
+ * colour family over another and has to stay neon the whole way.
+ */
+export function mixColorsVivid(from: string, to: string, amount: number): string {
+  const t = clamp01(amount)
+  const a = toHsl(from)
+  const b = toHsl(to)
+
+  // Take the shortest way round the hue circle, so 350 -> 10 goes forward.
+  let turn = b.h - a.h
+  if (turn > 0.5) turn -= 1
+  if (turn < -0.5) turn += 1
+  const hue = (((a.h + turn * t) % 1) + 1) % 1
+
+  return fromHsl(hue, lerp(a.s, b.s, t), lerp(a.l, b.l, t))
+}
+
+/** Hue and lightness written 0..1 and saturation 0..1. */
+type Hsl = { h: number; s: number; l: number }
+
+/** "#FFB347" -> { h: 0.1, s: 1, l: 0.64 }. */
+function toHsl(hex: string): Hsl {
+  const [red, green, blue] = toChannels(hex)
+  const r = red / 255
+  const g = green / 255
+  const b = blue / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  const spread = max - min
+  if (spread === 0) return { h: 0, s: 0, l }
+
+  const s = spread / (1 - Math.abs(2 * l - 1))
+  let h: number
+  if (max === r) h = ((g - b) / spread) % 6
+  else if (max === g) h = (b - r) / spread + 2
+  else h = (r - g) / spread + 4
+  h /= 6
+  return { h: h < 0 ? h + 1 : h, s, l }
+}
+
+/** The inverse of `toHsl`, back to a "#rrggbb" string. */
+function fromHsl(h: number, s: number, l: number): string {
+  const chroma = (1 - Math.abs(2 * l - 1)) * s
+  const second = chroma * (1 - Math.abs(((h * 6) % 2) - 1))
+  const base = l - chroma / 2
+
+  const sector = Math.floor(h * 6) % 6
+  const rgb: [number, number, number] =
+    sector === 0
+      ? [chroma, second, 0]
+      : sector === 1
+        ? [second, chroma, 0]
+        : sector === 2
+          ? [0, chroma, second]
+          : sector === 3
+            ? [0, second, chroma]
+            : sector === 4
+              ? [second, 0, chroma]
+              : [chroma, 0, second]
+
+  return toHex(
+    Math.round((rgb[0] + base) * 255),
+    Math.round((rgb[1] + base) * 255),
+    Math.round((rgb[2] + base) * 255),
+  )
 }
 
 /** "#7117B8" -> [113, 23, 184]. */
