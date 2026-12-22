@@ -1,6 +1,7 @@
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion'
 import { useSmoothScroll } from './hooks/useSmoothScroll'
 import { ChaosScene } from './scene/ChaosScene'
+import { DualityScene } from './scene/DualityScene'
 import { InfinityScene } from './scene/InfinityScene'
 import { OpeningScene } from './scene/OpeningScene'
 
@@ -13,6 +14,7 @@ function App() {
       <OpeningScene />
       <ChaosScene />
       <InfinityScene />
+      <DualityScene />
     </main>
   )
 }

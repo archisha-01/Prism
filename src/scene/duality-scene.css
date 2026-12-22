@@ -1,0 +1,71 @@
+/* World 3 "Duality": a tall section so the halves have room to mirror. */
+.duality {
+  position: relative;
+  block-size: 450svh;
+}
+
+/* Pinned to the screen while its section scrolls by, then it slides away. The
+   extra 2px lets it overhang the bottom of the screen, so no hairline of
+   background shows at the seam. */
+.duality__stage {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: calc(100svh + 2px);
+  overflow: clip;
+}
+
+.duality__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: pan-y;
+}
+
+/* Same vignette as the other scenes, so they all slide into a dark seam. */
+.duality__vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    140% 140% at 50% 50%,
+    rgba(9, 7, 14, 0) 45%,
+    rgba(9, 7, 14, 0.3) 80%,
+    rgba(9, 7, 14, 0.68) 100%
+  );
+}
+
+.duality__message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.duality__line {
+  margin: 0;
+  max-inline-size: 22ch;
+  padding: 0.35em 0.7em;
+  font-size: clamp(22px, 5.4vw, 46px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--prism-ink);
+  /* A soft dark pool under the words keeps them readable over the neon. */
+  background: radial-gradient(
+    closest-side,
+    rgba(9, 7, 14, 0.72),
+    rgba(9, 7, 14, 0) 100%
+  );
+  /* Warm glow on one side, cool on the other, so the line carries both halves. */
+  text-shadow:
+    0 0 14px rgba(9, 7, 14, 0.9),
+    -12px 0 40px rgba(255, 179, 71, 0.55),
+    12px 0 40px rgba(43, 107, 255, 0.7);
+}

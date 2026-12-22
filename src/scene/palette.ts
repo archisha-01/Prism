@@ -23,6 +23,23 @@ export const CHAOS_PALETTE: Palette = ['#FF2D2D', '#FF7A00', '#FF1F8E', '#FFF3B0
  */
 export const INFINITY_PALETTE: Palette = ['#2B6BFF', '#37E5E5', '#E8F6FF', '#7117B8']
 
+/**
+ * World 3, "Duality": one screen, two mirrored halves. The warm half is amber,
+ * coral and rose; the cool half is teal, cobalt and ice. Named halves (not a
+ * four-slot set) because this world blends one side into the other.
+ */
+export type DualityPalette = {
+  warm: readonly [string, string, string]
+  cool: readonly [string, string, string]
+  background: string
+}
+
+export const DUALITY_PALETTE: DualityPalette = {
+  warm: ['#FFB347', '#FF6B6B', '#FF4EAD'],
+  cool: ['#1FD1C4', '#2B6BFF', '#E8F6FF'],
+  background: '#09070E',
+}
+
 /** Turns "#7117B8" + 0.4 into "rgba(113, 23, 184, 0.4)". */
 export function withAlpha(hex: string, alpha: number): string {
   const [red, green, blue] = toChannels(hex)
@@ -44,7 +61,7 @@ export function settlePalette(palette: Palette, amount: number): Palette {
 }
 
 /** Blends two colours: amount 0 keeps `from`, amount 1 gives `to`. */
-function mixColors(from: string, to: string, amount: number): string {
+export function mixColors(from: string, to: string, amount: number): string {
   const t = clamp01(amount)
   const source = toChannels(from)
   const target = toChannels(to)
