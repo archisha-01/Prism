@@ -6,8 +6,24 @@ import { clamp01 } from '../scene/math'
 const MAX_PIXEL_RATIO = 2
 /** Seconds for one full in-and-out of the idle pulse. */
 const PULSE_PERIOD = 3.2
-/** How quickly the drawing catches up to the scroll position. */
-const FOLLOW_SPEED = 6
+/** How long the drawing takes to close most of the gap to the real scroll. */
+const CATCH_UP_SECONDS = 0.2
+/** The most the smoothed scroll may travel in a second, so a hard flick cannot rush a scene. */
+const MAX_PROGRESS_PER_SECOND = 1.2
+
+/**
+ * Moves `current` towards `target` like a soft spring. The step is measured in
+ * seconds, so it feels the same on 60Hz and 120Hz screens, and it is speed
+ * limited, so even a huge flick cannot make a scene jump.
+ */
+function easeTowards(current: number, target: number, delta: number): number {
+  const gap = target - current
+  // The exact share of the gap to close in this frame for our catch-up time.
+  const share = 1 - Math.exp(-delta / CATCH_UP_SECONDS)
+  const limit = MAX_PROGRESS_PER_SECOND * delta
+  const step = Math.max(-limit, Math.min(limit, gap * share))
+  return clamp01(current + step)
+}
 
 type Options = {
   canvasRef: RefObject<HTMLCanvasElement | null>
@@ -76,7 +92,9 @@ export function useSceneCanvas({
         // Reduced motion: follow the scroll exactly, no idle animation at all.
         eased = target
       } else {
-        eased += (target - eased) * Math.min(1, FOLLOW_SPEED * delta)
+        // The whole scene is driven by this one smoothed value, so the shapes
+        // and the text fades always move together.
+        eased = easeTowards(eased, target, delta)
         elapsed += delta
       }
 
