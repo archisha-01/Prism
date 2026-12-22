@@ -1,15 +1,16 @@
 /* Opening scene: a near-black page tall enough to scroll through the bloom. */
 .opening {
   position: relative;
-  block-size: 260svh;
+  block-size: 350svh;
 }
 
 /* The stage is pinned to the screen while its section scrolls by, then it
-   slides away to make room for the next scene. */
+   slides away to make room for the next scene. The extra 2px lets it overhang
+   the bottom of the screen, so no hairline of background shows at the seam. */
 .opening__stage {
   position: sticky;
   inset-block-start: 0;
-  block-size: 100svh;
+  block-size: calc(100svh + 2px);
   overflow: clip;
 }
 

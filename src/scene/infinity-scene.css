@@ -1,14 +1,16 @@
 /* World 2 "Infinity": a tall section so scrolling can fly the camera through. */
 .infinity {
   position: relative;
-  block-size: 260svh;
+  block-size: 450svh;
 }
 
-/* Pinned to the screen while its section scrolls by, then it slides away. */
+/* Pinned to the screen while its section scrolls by, then it slides away. The
+   extra 2px lets it overhang the bottom of the screen, so no hairline of
+   background shows at the seam. */
 .infinity__stage {
   position: sticky;
   inset-block-start: 0;
-  block-size: 100svh;
+  block-size: calc(100svh + 2px);
   overflow: clip;
 }
 

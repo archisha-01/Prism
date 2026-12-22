@@ -1,14 +1,16 @@
 /* World 1 "Chaos": a tall section so scrolling can drive the shards together. */
 .chaos {
   position: relative;
-  block-size: 260svh;
+  block-size: 450svh;
 }
 
-/* Pinned to the screen while its section scrolls by, then it slides away. */
+/* Pinned to the screen while its section scrolls by, then it slides away. The
+   extra 2px lets it overhang the bottom of the screen, so no hairline of
+   background shows at the seam. */
 .chaos__stage {
   position: sticky;
   inset-block-start: 0;
-  block-size: 100svh;
+  block-size: calc(100svh + 2px);
   overflow: clip;
 }
 
