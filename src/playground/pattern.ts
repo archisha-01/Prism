@@ -75,6 +75,9 @@ export const LIMITS = {
  */
 export const MAX_SHAPES = 150
 
+/** The seed is a plain number; this is its ceiling, so a link can never carry a silly value. */
+export const MAX_SEED = 0xffffff
+
 /** A quiet starting pattern: ten wedges, five rings, the opening world's colours. */
 export const DEFAULT_SETTINGS: PlaygroundSettings = {
   symmetry: 10,

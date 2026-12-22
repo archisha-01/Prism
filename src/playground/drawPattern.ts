@@ -26,6 +26,10 @@ const EDGE_ALPHA = 0.78
  * The pattern is one half-wedge repeated and mirrored `segments` times, which is
  * exactly what a kaleidoscope is. Fills are drawn flat and saturated; only the
  * edges and the halo are added on top, so colours stay vivid without turning white.
+ *
+ * On screen it leaves the background see-through, so the page's own dark colour
+ * shows. A saved image has nothing behind it, so `background` paints a solid
+ * underlay first when one is given.
  */
 export function drawPattern(
   ctx: CanvasRenderingContext2D,
@@ -34,8 +38,17 @@ export function drawPattern(
   pattern: Pattern,
   palette: Palette,
   time: number,
+  background?: string,
 ): void {
-  ctx.clearRect(0, 0, width, height)
+  if (background) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.fillStyle = background
+    ctx.fillRect(0, 0, width, height)
+    ctx.restore()
+  } else {
+    ctx.clearRect(0, 0, width, height)
+  }
   if (width <= 0 || height <= 0 || pattern.shapes.length === 0) return
 
   // Half of the screen's diagonal: "full screen" whatever the aspect ratio.

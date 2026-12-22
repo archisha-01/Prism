@@ -194,8 +194,15 @@
   color: rgba(244, 241, 250, 0.78);
 }
 
-.playground__shuffle {
-  align-self: flex-end;
+/* The three things you can do with a pattern, plus a quiet confirmation line. */
+.playground__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.playground__action {
   padding: 10px 16px;
   font: inherit;
   font-size: 11px;
@@ -207,14 +214,31 @@
   cursor: pointer;
 }
 
-.playground__shuffle:hover,
+/* Announces "Link copied" to a screen reader, and fades itself away. */
+.playground__status {
+  flex: 1 1 100%;
+  margin: 0;
+  min-block-size: 1em;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--prism-lime);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.playground__status:not(:empty) {
+  opacity: 1;
+}
+
+.playground__action:hover,
 .playground__toggle:hover {
   border-color: var(--prism-pink);
   color: var(--prism-pink);
 }
 
 .playground__range:focus-visible,
-.playground__shuffle:focus-visible,
+.playground__action:focus-visible,
 .playground__toggle:focus-visible {
   outline: 2px solid var(--prism-cyan);
   outline-offset: 3px;
@@ -251,7 +275,13 @@
     display: none;
   }
 
-  .playground__shuffle {
+  /* The buttons share the width so they sit neatly in the slim panel. */
+  .playground__actions {
     align-self: stretch;
+  }
+
+  .playground__action {
+    flex: 1 1 auto;
+    text-align: center;
   }
 }

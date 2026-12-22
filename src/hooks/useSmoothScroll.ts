@@ -6,6 +6,26 @@ const DURATION = 1.1
 /** Below 1, one wheel notch moves the page a lot less, so a flick cannot skip a world. */
 const WHEEL_MULTIPLIER = 0.5
 
+/** The live smooth scroller, so other parts of the page can ask it to travel somewhere. */
+let activeLenis: Lenis | null = null
+
+/**
+ * Scrolls to an element with the same gentle motion the rest of the page uses.
+ * With `immediate` it lands there at once, which is what reduced motion wants.
+ *
+ * Before the scroller exists (and whenever reduced motion keeps it switched off)
+ * this falls back to the browser's own scrolling, so it also works on the very
+ * first frame after a shared link opens.
+ */
+export function scrollToElement(element: HTMLElement, immediate: boolean): void {
+  if (activeLenis) {
+    activeLenis.scrollTo(element, { immediate })
+    return
+  }
+  const top = element.getBoundingClientRect().top + window.scrollY
+  window.scrollTo({ top, behavior: immediate ? 'auto' : 'smooth' })
+}
+
 /**
  * Settles quickly then eases into place, so the whole page (and the sticky stages
  * that carry the worlds past each other) glides instead of jumping.
@@ -42,6 +62,7 @@ export function useSmoothScroll(reducedMotion: boolean): void {
         return true
       },
     })
+    activeLenis = lenis
 
     let frame = 0
     const tick = (time: number) => {
@@ -52,6 +73,9 @@ export function useSmoothScroll(reducedMotion: boolean): void {
 
     return () => {
       cancelAnimationFrame(frame)
+      // Only clear the shared handle if it is still ours, which also keeps the
+      // double-mount in development from pointing at a destroyed scroller.
+      if (activeLenis === lenis) activeLenis = null
       lenis.destroy()
     }
   }, [reducedMotion])

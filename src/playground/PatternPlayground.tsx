@@ -1,7 +1,10 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
+import { scrollToElement } from '../hooks/useSmoothScroll'
 import { PLAYGROUND_PALETTES, type Universe } from '../scene/palette'
-import { buildPattern, DEFAULT_SETTINGS, LIMITS, type PlaygroundSettings } from './pattern'
+import { downloadPatternPng } from './exportPng'
+import { buildPattern, LIMITS, MAX_SEED, type PlaygroundSettings } from './pattern'
+import { buildShareUrl, readSharedState, toQuery } from './urlState'
 import { usePatternCanvas } from './usePatternCanvas'
 import './playground-scene.css'
 
@@ -12,6 +15,42 @@ const UNIVERSES: { id: Universe; label: string }[] = [
   { id: 'acid', label: 'Acid' },
   { id: 'mono', label: 'Monochrome' },
 ]
+
+/** How long the "Link copied" note stays on screen, in milliseconds. */
+const STATUS_MS = 2200
+
+/** How long the controls rest before the address bar is quietly rewritten. */
+const SYNC_MS = 300
+
+/**
+ * Copies text to the clipboard, falling back to the old select-and-copy trick for
+ * browsers that refuse the newer API. Returns whether a copy actually happened.
+ */
+async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // Fall through: an offscreen field plus execCommand usually still works.
+  }
+
+  try {
+    const field = document.createElement('textarea')
+    field.value = text
+    field.setAttribute('readonly', '')
+    field.style.position = 'fixed'
+    field.style.opacity = '0'
+    document.body.appendChild(field)
+    field.select()
+    const done = document.execCommand('copy')
+    field.remove()
+    return done
+  } catch {
+    return false
+  }
+}
 
 type SliderProps = {
   id: string
@@ -53,23 +92,88 @@ function Slider({ id, label, min, max, value, readout, onChange }: SliderProps) 
  * The Pattern Playground. Where the scroll story ends, the visitor makes their own
  * kaleidoscope: a full-screen pattern that turns slowly, driven by four controls
  * and a seed. It is a normal full-screen section, not a scroll-driven scene.
+ *
+ * The pattern can leave the page two ways: saved as a PNG, or copied as a link
+ * that rebuilds it. Both come from the same settings and seed shown on screen.
  */
 export function PatternPlayground() {
-  const [settings, setSettings] = useState<PlaygroundSettings>(DEFAULT_SETTINGS)
+  // Read the link once, before the first paint, so a shared pattern opens as it
+  // was made instead of flashing the default first.
+  const [initial] = useState(() => readSharedState(window.location.search))
+  const [settings, setSettings] = useState<PlaygroundSettings>(initial.settings)
   const [open, setOpen] = useState(true)
+  const [status, setStatus] = useState('')
+  // False until the visitor changes something, so a plain visit never rewrites its URL.
+  const [touched, setTouched] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const sectionRef = useRef<HTMLElement>(null)
   const reducedMotion = usePrefersReducedMotion()
+  const reducedMotionRef = useRef(reducedMotion)
+  reducedMotionRef.current = reducedMotion
   const uid = useId()
 
   const pattern = useMemo(() => buildPattern(settings), [settings])
   usePatternCanvas({ canvasRef, pattern, reducedMotion })
 
+  // Opening a shared link: travel down to the pattern, or jump straight there if
+  // the visitor prefers reduced motion. Asked for a frame later so the smooth
+  // scroller has been created and can carry it.
+  useEffect(() => {
+    if (!initial.shared) return
+    const section = sectionRef.current
+    if (!section) return
+    const frame = requestAnimationFrame(() => scrollToElement(section, reducedMotionRef.current))
+    return () => cancelAnimationFrame(frame)
+  }, [initial.shared])
+
+  // Keep the address bar in step with the controls, a beat after they stop moving,
+  // so the link on screen is always shareable. Nothing is written until the visitor
+  // has actually changed something, so a plain visit keeps its clean URL.
+  // replaceState adds no history entry, so the back button is left alone.
+  useEffect(() => {
+    if (!touched) return
+    const query = toQuery(pattern.settings)
+    const timer = window.setTimeout(() => {
+      const next = `${window.location.pathname}?${query}`
+      if (`${window.location.pathname}${window.location.search}` !== next) {
+        window.history.replaceState(null, '', next)
+      }
+    }, SYNC_MS)
+    return () => window.clearTimeout(timer)
+  }, [touched, pattern.settings])
+
+  // The "Link copied" note clears itself after a couple of seconds.
+  useEffect(() => {
+    if (!status) return
+    const timer = window.setTimeout(() => setStatus(''), STATUS_MS)
+    return () => window.clearTimeout(timer)
+  }, [status])
+
+  // Every change to the pattern goes through here, so it also counts as the visitor
+  // touching the controls and turns on the address-bar sync.
+  const updateSettings = (change: (current: PlaygroundSettings) => PlaygroundSettings) => {
+    setTouched(true)
+    setSettings(change)
+  }
+
   const setNumber = (key: 'symmetry' | 'rotation' | 'complexity') => (value: number) => {
-    setSettings((current) => ({ ...current, [key]: value }))
+    updateSettings((current) => ({ ...current, [key]: value }))
   }
 
   const shuffle = () => {
-    setSettings((current) => ({ ...current, seed: Math.floor(Math.random() * 0xffffff) + 1 }))
+    updateSettings((current) => ({ ...current, seed: Math.floor(Math.random() * MAX_SEED) + 1 }))
+  }
+
+  const download = () => {
+    downloadPatternPng(pattern)
+  }
+
+  const share = async () => {
+    // Copying is a deliberate act too, so from here the address bar stays in step.
+    setTouched(true)
+    const url = buildShareUrl(pattern.settings, window.location.origin, window.location.pathname)
+    const done = await copyToClipboard(url)
+    setStatus(done ? 'Link copied' : 'Could not copy the link')
   }
 
   const universe = pattern.settings.universe
@@ -81,7 +185,7 @@ export function PatternPlayground() {
   const complexityId = `${uid}-complexity`
 
   return (
-    <section className="playground" aria-labelledby={headingId}>
+    <section className="playground" aria-labelledby={headingId} ref={sectionRef}>
       <canvas
         ref={canvasRef}
         className="playground__canvas"
@@ -158,7 +262,7 @@ export function PatternPlayground() {
                     name={`${uid}-universe`}
                     value={entry.id}
                     checked={entry.id === universe}
-                    onChange={() => setSettings((current) => ({ ...current, universe: entry.id }))}
+                    onChange={() => updateSettings((current) => ({ ...current, universe: entry.id }))}
                   />
                   <span
                     className="playground__swatch"
@@ -171,9 +275,20 @@ export function PatternPlayground() {
             </div>
           </fieldset>
 
-          <button type="button" className="playground__shuffle" onClick={shuffle}>
-            Generate another variation
-          </button>
+          <div className="playground__actions">
+            <button type="button" className="playground__action" onClick={shuffle}>
+              Generate another variation
+            </button>
+            <button type="button" className="playground__action" onClick={download}>
+              Download image
+            </button>
+            <button type="button" className="playground__action" onClick={share}>
+              Copy link
+            </button>
+            <p className="playground__status" role="status" aria-live="polite">
+              {status}
+            </p>
+          </div>
         </div>
       </div>
     </section>
