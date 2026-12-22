@@ -108,6 +108,7 @@ export function EmergenceScene() {
         <canvas ref={canvasRef} className="emergence__canvas" aria-hidden="true" />
 
         <div ref={messageRef} className="emergence__message">
+          <div className="emergence__pool" aria-hidden="true" />
           <p className="emergence__line">There is always another way to arrange the pieces.</p>
         </div>
 

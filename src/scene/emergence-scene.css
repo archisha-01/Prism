@@ -46,6 +46,26 @@
   opacity: 0;
 }
 
+/* A soft dark pool behind the line, so the words stay readable over the bright
+   heart of the pattern. It sits inside the message, so it fades in and out on
+   exactly the same progress as the words; it is larger than the text so the
+   darkening falls away gently rather than ending at the last letter. */
+.emergence__pool {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  inline-size: min(92vw, 860px);
+  block-size: min(58vh, 440px);
+  pointer-events: none;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgba(9, 7, 14, 0.82) 0%,
+    rgba(9, 7, 14, 0.7) 42%,
+    rgba(9, 7, 14, 0.32) 72%,
+    rgba(9, 7, 14, 0) 100%
+  );
+}
+
 .emergence__line {
   margin: 0;
   max-inline-size: 22ch;
@@ -57,12 +77,6 @@
   text-align: center;
   text-wrap: balance;
   color: var(--prism-ink);
-  /* A soft dark pool under the words keeps them readable over the neon. */
-  background: radial-gradient(
-    closest-side,
-    rgba(9, 7, 14, 0.72),
-    rgba(9, 7, 14, 0) 100%
-  );
   /* A warm golden-white halo, matching the light this world blooms into. */
   text-shadow:
     0 0 14px rgba(9, 7, 14, 0.92),

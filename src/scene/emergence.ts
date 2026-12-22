@@ -240,7 +240,11 @@ function paintRays(
   ctx.restore()
 }
 
-/** The warm golden-white heart at the centre of the pattern, brightest at the peak. */
+/**
+ * The warm golden-white heart at the centre of the pattern. It is deliberately
+ * held back so the closing line, which sits right on top of it, stays readable;
+ * the halo behind it and the rays around it keep the peak feeling bright.
+ */
 function paintCore(
   ctx: CanvasRenderingContext2D,
   reach: number,
@@ -254,8 +258,10 @@ function paintCore(
 
   const radius = reach * CORE_RADIUS * (1 + 0.08 * pulse)
   const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius)
-  gradient.addColorStop(0, withAlpha(palette.light[1], 0.8 * strength))
-  gradient.addColorStop(0.28, withAlpha(palette.light[0], 0.5 * strength))
+  // Kept soft on purpose: the closing line sits right here, so the heart is warm
+  // rather than blinding. The surrounding halo and rays still carry the peak.
+  gradient.addColorStop(0, withAlpha(palette.light[1], 0.3 * strength))
+  gradient.addColorStop(0.28, withAlpha(palette.light[0], 0.18 * strength))
   gradient.addColorStop(1, withAlpha(palette.light[0], 0))
 
   ctx.save()

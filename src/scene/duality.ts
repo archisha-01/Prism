@@ -1,5 +1,5 @@
 import type { SceneFrame } from './frame'
-import { clamp01, easeInOutCubic, lerp, smoothstep } from './math'
+import { clamp01, easeInOutCubic, easeOutCubic, lerp, smoothstep } from './math'
 import { mixColorsVivid, withAlpha, type DualityPalette } from './palette'
 import { strokeNeon } from './shapes'
 
@@ -33,7 +33,7 @@ const ROUND_BALANCE = 0.5
 const PETAL_BULGE = 0.4
 
 /** How big the whole pattern is at the start and once it fills the screen. */
-const SCALE_START = 0.16
+const SCALE_START = 0.5
 const SCALE_END = 1
 const GROW_END = 0.72
 
@@ -75,7 +75,9 @@ export function drawDuality(
   const reach = Math.hypot(width, height) / 2
   // 0 at the start (two different kinds) to 1 at the end (one balanced mirror).
   const mirror = easeInOutCubic((progress - MIRROR_START) / (MIRROR_END - MIRROR_START))
-  const grow = easeInOutCubic(progress / GROW_END)
+  // Starts already large and grows straight away, so the hand-off from Infinity
+  // never leaves a long stretch of near-black with a tiny pattern in it.
+  const grow = easeOutCubic(progress / GROW_END)
   const scale = lerp(SCALE_START, SCALE_END, grow)
   const counter = 1 - mirror
 
