@@ -135,6 +135,7 @@ export function PatternPlayground() {
   // False until the visitor changes something, so a plain visit never rewrites its URL.
   const [touched, setTouched] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
   const reducedMotion = usePrefersReducedMotion()
   const reducedMotionRef = useRef(reducedMotion)
@@ -142,7 +143,7 @@ export function PatternPlayground() {
   const uid = useId()
 
   const pattern = useMemo(() => buildPattern(settings), [settings])
-  usePatternCanvas({ canvasRef, pattern, reducedMotion })
+  usePatternCanvas({ canvasRef, panelRef, pattern, reducedMotion })
 
   // Opening a shared link: travel down to the pattern, or jump straight there if
   // the visitor prefers reduced motion. Asked for a frame later so the smooth
@@ -229,7 +230,7 @@ export function PatternPlayground() {
       />
       <div className="playground__vignette" aria-hidden="true" />
 
-      <div className="playground__panel" data-lenis-prevent>
+      <div className="playground__panel" data-lenis-prevent ref={panelRef}>
         <div className="playground__head">
           <div className="playground__intro">
             <h2 className="playground__eyebrow" id={headingId}>

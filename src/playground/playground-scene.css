@@ -37,8 +37,8 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px clamp(16px, 4vw, 40px) calc(18px + env(safe-area-inset-bottom, 0px));
+  gap: 10px;
+  padding: 12px clamp(16px, 4vw, 40px) calc(12px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(to top, rgba(9, 7, 14, 0.94), rgba(9, 7, 14, 0.58));
   border-block-start: 1px solid rgba(244, 241, 250, 0.08);
   backdrop-filter: blur(16px);
@@ -48,7 +48,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 20px;
+  gap: 3px 16px;
 }
 
 .playground__intro {
@@ -93,20 +93,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 18px 32px;
+  gap: 12px 26px;
 }
 
 .playground__sliders {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
-  gap: 16px 28px;
+  gap: 12px 24px;
 }
 
 .playground__control {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-inline-size: 140px;
 }
 
@@ -148,14 +148,14 @@
 
 .playground__field .playground__label {
   display: block;
-  margin-block-end: 8px;
+  margin-block-end: 6px;
   padding: 0;
 }
 
 .playground__universes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .playground__universe {
@@ -163,7 +163,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 10px;
+  padding: 6px 9px;
   border: 1px solid rgba(244, 241, 250, 0.14);
   cursor: pointer;
 }
@@ -199,11 +199,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .playground__action {
-  padding: 10px 16px;
+  padding: 8px 14px;
   font: inherit;
   font-size: 11px;
   letter-spacing: 0.16em;
@@ -252,8 +252,8 @@
 
 @media (max-width: 719px) {
   .playground__panel {
-    gap: 12px;
-    padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
   }
 
   .playground__toggle {
@@ -263,10 +263,11 @@
   .playground__controls {
     flex-direction: column;
     align-items: stretch;
-    gap: 14px;
+    gap: 10px;
     /* If the controls outgrow the room they scroll on their own, so the panel
-       never creeps up over the pattern. Lenis leaves this area alone. */
-    max-block-size: min(52svh, 420px);
+       never creeps up over the pattern. Kept short so the pattern keeps its height.
+       Lenis leaves this area alone. */
+    max-block-size: min(44svh, 340px);
     overflow-y: auto;
     overscroll-behavior: contain;
   }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
-import { drawPattern } from './drawPattern'
+import { drawPattern, type PatternView } from './drawPattern'
 import type { Pattern } from './pattern'
 
 /** Bigger than 2 does not look better, it just costs battery. */
@@ -7,8 +7,21 @@ const MAX_PIXEL_RATIO = 2
 
 type Options = {
   canvasRef: RefObject<HTMLCanvasElement | null>
+  /** The control panel along the bottom. Its height is what the pattern makes room for. */
+  panelRef: RefObject<HTMLElement | null>
   pattern: Pattern
   reducedMotion: boolean
+}
+
+/**
+ * The strip of the canvas the main design is framed in: everything above the
+ * control panel, with the design's middle at the middle of that strip.
+ */
+function measureView(canvas: HTMLCanvasElement, panel: HTMLElement | null): PatternView {
+  const height = canvas.clientHeight
+  const panelHeight = panel ? panel.getBoundingClientRect().height : 0
+  const visibleHeight = Math.max(1, height - panelHeight)
+  return { visibleHeight, centerY: visibleHeight / 2 }
 }
 
 /**
@@ -19,7 +32,7 @@ type Options = {
  * prefers-reduced-motion it paints once instead and then only when the controls
  * change. Either way it stops painting while the section is scrolled off screen.
  */
-export function usePatternCanvas({ canvasRef, pattern, reducedMotion }: Options): void {
+export function usePatternCanvas({ canvasRef, panelRef, pattern, reducedMotion }: Options): void {
   // The loop reads the newest pattern through a ref, so changing a control never
   // has to restart the loop and the animation keeps its place.
   const patternRef = useRef(pattern)
@@ -33,11 +46,12 @@ export function usePatternCanvas({ canvasRef, pattern, reducedMotion }: Options)
 
     let width = 0
     let height = 0
+    let view: PatternView = { visibleHeight: 1, centerY: 0 }
     let onScreen = true
 
     const render = (elapsed: number) => {
       const current = patternRef.current
-      drawPattern(ctx, width, height, current, current.palette, elapsed)
+      drawPattern(ctx, width, height, current, current.palette, elapsed, { view })
     }
 
     const resize = () => {
@@ -47,6 +61,7 @@ export function usePatternCanvas({ canvasRef, pattern, reducedMotion }: Options)
       canvas.width = Math.max(1, Math.round(width * ratio))
       canvas.height = Math.max(1, Math.round(height * ratio))
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      view = measureView(canvas, panelRef.current)
       // With no loop running, a resize is one of the few things that should repaint.
       if (reducedMotion) render(0)
     }
@@ -54,6 +69,9 @@ export function usePatternCanvas({ canvasRef, pattern, reducedMotion }: Options)
 
     const sizeObserver = new ResizeObserver(resize)
     sizeObserver.observe(canvas)
+    // The canvas never changes size when the panel opens, closes or rewraps, so the
+    // panel is watched as well: it is what decides where the pattern's centre sits.
+    if (panelRef.current) sizeObserver.observe(panelRef.current)
 
     if (reducedMotion) {
       return () => sizeObserver.disconnect()
@@ -85,7 +103,7 @@ export function usePatternCanvas({ canvasRef, pattern, reducedMotion }: Options)
       sizeObserver.disconnect()
       onScreenObserver.disconnect()
     }
-  }, [canvasRef, reducedMotion])
+  }, [canvasRef, panelRef, reducedMotion])
 
   // Reduced motion has no loop at all, so repaint once whenever the pattern changes.
   useEffect(() => {
@@ -95,6 +113,8 @@ export function usePatternCanvas({ canvasRef, pattern, reducedMotion }: Options)
     if (!canvas || !ctx) return
     const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-    drawPattern(ctx, canvas.clientWidth, canvas.clientHeight, pattern, pattern.palette, 0)
-  }, [canvasRef, pattern, reducedMotion])
+    drawPattern(ctx, canvas.clientWidth, canvas.clientHeight, pattern, pattern.palette, 0, {
+      view: measureView(canvas, panelRef.current),
+    })
+  }, [canvasRef, panelRef, pattern, reducedMotion])
 }

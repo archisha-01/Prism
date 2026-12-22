@@ -32,15 +32,11 @@ export function downloadPatternPng(pattern: Pattern): void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
 
-  drawPattern(
-    ctx,
-    EXPORT_SIZE,
-    EXPORT_SIZE,
-    pattern,
-    pattern.palette,
-    EXPORT_TIME,
-    BACKGROUND,
-  )
+  drawPattern(ctx, EXPORT_SIZE, EXPORT_SIZE, pattern, pattern.palette, EXPORT_TIME, {
+    background: BACKGROUND,
+    // The whole square is the frame: the design fills it, centred.
+    view: { visibleHeight: EXPORT_SIZE, centerY: EXPORT_SIZE / 2 },
+  })
 
   canvas.toBlob((blob) => {
     // Let go of the big canvas straight away, whether or not an image came out.
