@@ -226,7 +226,7 @@ function paintGlow(
  * the smooth end of that range into a lobed petal or leaf, and `lean` pulls the
  * shape sideways so it curls like a butterfly wing.
  */
-function traceBloom(
+export function traceBloom(
   ctx: CanvasRenderingContext2D,
   radius: number,
   sides: number,

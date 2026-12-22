@@ -16,6 +16,12 @@ export function easeInOutCubic(t: number): number {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
 }
 
+/** Eases a 0..1 value so it starts fast and slows to a stop: quick, then calm. */
+export function easeOutCubic(t: number): number {
+  const x = clamp01(t)
+  return 1 - Math.pow(1 - x, 3)
+}
+
 /** Overshoots past 1, then settles back: gives moving shapes a snappy "click". */
 export function easeOutBack(t: number): number {
   const x = clamp01(t)

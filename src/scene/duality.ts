@@ -220,7 +220,7 @@ function paintGlow(
  * smooth curve through the edges. `bulge` swells alternating corners in and out,
  * which turns the smooth end of that range into a lobed petal.
  */
-function traceBlend(
+export function traceBlend(
   ctx: CanvasRenderingContext2D,
   radius: number,
   sides: number,

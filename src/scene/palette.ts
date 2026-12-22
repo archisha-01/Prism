@@ -59,6 +59,26 @@ export const BECOMING_PALETTE: BecomingPalette = {
   background: '#09070E',
 }
 
+/**
+ * World 5, "Emergence": creation, possibility and light. The `light` pair is the
+ * warm golden-white heart the whole pattern blooms into, and `echoes` is one accent
+ * borrowed from each earlier world, in the order they appeared: Chaos magenta,
+ * Infinity cyan, Duality coral and Becoming lime.
+ */
+export type EmergencePalette = {
+  /** The warm heart of the light: gold then white-gold. */
+  light: readonly [string, string]
+  /** One accent from each earlier world, in the order they appeared. */
+  echoes: readonly [string, string, string, string]
+  background: string
+}
+
+export const EMERGENCE_PALETTE: EmergencePalette = {
+  light: ['#FFC83D', '#FFF3B0'],
+  echoes: ['#FF1F8E', '#37E5E5', '#FF6B6B', '#B6F24A'],
+  background: '#09070E',
+}
+
 /** Turns "#7117B8" + 0.4 into "rgba(113, 23, 184, 0.4)". */
 export function withAlpha(hex: string, alpha: number): string {
   const [red, green, blue] = toChannels(hex)

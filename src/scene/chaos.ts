@@ -8,7 +8,7 @@ import { strokeNeon, traceSharp, type Point } from './shapes'
 const ASSEMBLE_END = 0.7
 
 /** A shard shape: sharp corners, drawn around its own centre, radius ~0.5. */
-const SHARD_SHAPES: Point[][] = [
+export const SHARD_SHAPES: Point[][] = [
   [[-0.5, -0.34], [0.52, -0.22], [0.32, 0.46], [-0.44, 0.38]],
   [[-0.48, -0.42], [0.5, 0.12], [0.08, 0.54], [-0.54, 0.08]],
   [[-0.06, -0.5], [0.46, 0.22], [-0.04, 0.52], [-0.46, 0.1]],
