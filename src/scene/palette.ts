@@ -79,6 +79,26 @@ export const EMERGENCE_PALETTE: EmergencePalette = {
   background: '#09070E',
 }
 
+/**
+ * The colour universes the Pattern Playground offers. "Cosmic" simply reuses the
+ * opening scene's colours, so that world already exists; the other three are three
+ * more moods, each a normal `Palette` so the playground can draw any of them.
+ */
+export const SUNSET_PALETTE: Palette = ['#FF3B2F', '#FF7A00', '#FFC83D', '#FFE8A3']
+export const ACID_PALETTE: Palette = ['#B6F24A', '#37E5E5', '#FF1F8E', '#FFF03D']
+export const MONO_PALETTE: Palette = ['#4A4A57', '#81818F', '#C2C2CE', '#F4F1FA']
+
+/** The four colour universes the playground can draw in. */
+export type Universe = 'cosmic' | 'sunset' | 'acid' | 'mono'
+
+/** Which palette each universe draws in. */
+export const PLAYGROUND_PALETTES: Record<Universe, Palette> = {
+  cosmic: OPENING_PALETTE,
+  sunset: SUNSET_PALETTE,
+  acid: ACID_PALETTE,
+  mono: MONO_PALETTE,
+}
+
 /** Turns "#7117B8" + 0.4 into "rgba(113, 23, 184, 0.4)". */
 export function withAlpha(hex: string, alpha: number): string {
   const [red, green, blue] = toChannels(hex)

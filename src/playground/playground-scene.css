@@ -1,0 +1,257 @@
+/* The Pattern Playground: a normal, full-screen section where the story ends. */
+.playground {
+  position: relative;
+  block-size: calc(100svh + 2px);
+  overflow: clip;
+  background: var(--prism-void);
+}
+
+.playground__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  /* Touching the pattern must never scroll the page, so the canvas keeps every touch. */
+  touch-action: none;
+}
+
+/* Same vignette as the scenes, so the edges sink into the dark. */
+.playground__vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    140% 140% at 50% 50%,
+    rgba(9, 7, 14, 0) 45%,
+    rgba(9, 7, 14, 0.3) 80%,
+    rgba(9, 7, 14, 0.68) 100%
+  );
+}
+
+/* A slim, translucent strip along the bottom: mostly light, very little panel. */
+.playground__panel {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px clamp(16px, 4vw, 40px) calc(18px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, rgba(9, 7, 14, 0.94), rgba(9, 7, 14, 0.58));
+  border-block-start: 1px solid rgba(244, 241, 250, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+.playground__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+}
+
+.playground__intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-inline-end: auto;
+}
+
+.playground__eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--prism-lime);
+}
+
+.playground__lede {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: rgba(244, 241, 250, 0.6);
+}
+
+/* Only shown on small screens, where the panel collapses. */
+.playground__toggle {
+  display: none;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--prism-ink);
+  background: transparent;
+  border: 1px solid rgba(244, 241, 250, 0.2);
+  cursor: pointer;
+}
+
+.playground__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px 32px;
+}
+
+.playground__sliders {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+}
+
+.playground__control {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 140px;
+}
+
+.playground__control-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.playground__label {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(244, 241, 250, 0.72);
+}
+
+.playground__readout {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--prism-cyan);
+  font-variant-numeric: tabular-nums;
+}
+
+.playground__range {
+  inline-size: 100%;
+  /* Dragging a slider must not drag the page along with it. */
+  touch-action: none;
+  accent-color: var(--prism-cyan);
+  cursor: pointer;
+}
+
+.playground__field {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.playground__field .playground__label {
+  display: block;
+  margin-block-end: 8px;
+  padding: 0;
+}
+
+.playground__universes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.playground__universe {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid rgba(244, 241, 250, 0.14);
+  cursor: pointer;
+}
+
+.playground__universe[data-selected='true'] {
+  border-color: var(--prism-cyan);
+}
+
+/* The real radio, laid over its label so the whole tile is clickable. */
+.playground__radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.playground__swatch {
+  display: block;
+  inline-size: 34px;
+  block-size: 8px;
+}
+
+.playground__universe-label {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(244, 241, 250, 0.78);
+}
+
+.playground__shuffle {
+  align-self: flex-end;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--prism-ink);
+  background: transparent;
+  border: 1px solid rgba(244, 241, 250, 0.24);
+  cursor: pointer;
+}
+
+.playground__shuffle:hover,
+.playground__toggle:hover {
+  border-color: var(--prism-pink);
+  color: var(--prism-pink);
+}
+
+.playground__range:focus-visible,
+.playground__shuffle:focus-visible,
+.playground__toggle:focus-visible {
+  outline: 2px solid var(--prism-cyan);
+  outline-offset: 3px;
+}
+
+/* The radio itself is invisible, so its tile carries the focus ring instead. */
+.playground__universe:has(.playground__radio:focus-visible) {
+  outline: 2px solid var(--prism-cyan);
+  outline-offset: 3px;
+}
+
+@media (max-width: 719px) {
+  .playground__panel {
+    gap: 12px;
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .playground__toggle {
+    display: inline-flex;
+  }
+
+  .playground__controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    /* If the controls outgrow the room they scroll on their own, so the panel
+       never creeps up over the pattern. Lenis leaves this area alone. */
+    max-block-size: min(52svh, 420px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .playground__controls.is-collapsed {
+    display: none;
+  }
+
+  .playground__shuffle {
+    align-self: stretch;
+  }
+}
