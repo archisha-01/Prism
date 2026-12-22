@@ -1,5 +1,6 @@
 import type { SceneFrame } from './frame'
-import { clamp01, easeInOutCubic, lerp, smoothstep } from './math'
+import { drawGlow } from './glow'
+import { clamp01, detailCount, easeInOutCubic, keepsPiece, lerp, smoothstep } from './math'
 import { mixColorsVivid, withAlpha, type BecomingPalette } from './palette'
 import { strokeNeon, tracePolygon } from './shapes'
 
@@ -87,7 +88,10 @@ export function drawBecoming(
   // 0 while the shapes are still rigid and straight, 1 once they are fully organic.
   const morph = easeInOutCubic((progress - MORPH_START) / (MORPH_END - MORPH_START))
   // 0 while the world is cold green-blue, 1 once it has warmed to gold and rose.
-  const warmth = easeInOutCubic((progress - WARM_START) / (WARM_END - WARM_START))
+  // Rounded to a few steps, so the cached glow picture stays the same for a while
+  // instead of a slightly different one on every frame.
+  const warmth =
+    Math.round(easeInOutCubic((progress - WARM_START) / (WARM_END - WARM_START)) * 12) / 12
   const grow = easeInOutCubic(progress / GROW_END)
   const scale = lerp(SCALE_START, SCALE_END, grow)
 
@@ -105,13 +109,16 @@ export function drawBecoming(
 
   paintGlow(ctx, reach, progress, pulse, warmth, palette)
 
+  // On a phone only a spread-out share of each wedge's rings is drawn.
+  const keep = detailCount(RINGS.length, frame.detail)
+
   for (let wedge = 0; wedge < WEDGES; wedge += 1) {
     const angle = turn + wedge * WEDGE_ANGLE
     for (const mirror of [1, -1]) {
       ctx.save()
       ctx.rotate(angle)
       ctx.scale(1, mirror)
-      paintWedge(ctx, reach, progress, morph, warmth, skeletonAlpha, pulse, palette)
+      paintWedge(ctx, reach, progress, morph, warmth, skeletonAlpha, pulse, palette, keep)
       ctx.restore()
     }
   }
@@ -137,8 +144,11 @@ function paintWedge(
   skeletonAlpha: number,
   pulse: number,
   palette: BecomingPalette,
+  keep: number,
 ): void {
   for (let ring = 0; ring < RINGS.length; ring += 1) {
+    // On a phone only a spread-out share of the rings is drawn.
+    if (!keepsPiece(ring, RINGS.length, keep)) continue
     const spec = RINGS[ring]
 
     // Each ring grows a little later than the one inside it, so the rings swell
@@ -206,17 +216,19 @@ function paintGlow(
   const leaf = mixColorsVivid(palette.cold, palette.warm[1], warmth)
   const blossom = mixColorsVivid(palette.cold, palette.warm[3], warmth)
 
-  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * lerp(0.5, 1.15, progress))
-  gradient.addColorStop(0, withAlpha(core, 0.4 * strength))
-  gradient.addColorStop(0.45, withAlpha(leaf, 0.22 * strength))
-  gradient.addColorStop(0.75, withAlpha(blossom, 0.14 * strength))
-  gradient.addColorStop(1, withAlpha(blossom, 0))
-
-  ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.fillStyle = gradient
-  ctx.fillRect(-reach, -reach, reach * 2, reach * 2)
-  ctx.restore()
+  // The three colours depend only on the palette and the rounded warmth, so the
+  // glow is drawn from a cached picture instead of a fresh gradient every frame.
+  drawGlow(
+    ctx,
+    reach * lerp(0.5, 1.15, progress),
+    [
+      [0, withAlpha(core, 0.4)],
+      [0.45, withAlpha(leaf, 0.22)],
+      [0.75, withAlpha(blossom, 0.14)],
+      [1, withAlpha(blossom, 0)],
+    ],
+    strength,
+  )
 }
 
 /**

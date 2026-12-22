@@ -1,4 +1,6 @@
 import { traceBloom } from '../scene/becoming'
+import { drawGlow } from '../scene/glow'
+import { detailCount, keepsPiece } from '../scene/math'
 import { withAlpha, type Palette } from '../scene/palette'
 import { strokeNeon } from '../scene/shapes'
 import type { Pattern } from './pattern'
@@ -49,6 +51,12 @@ export type PatternDrawOptions = {
   background?: string
   /** Where the main design is framed. Defaults to the whole canvas. */
   view?: PatternView
+  /**
+   * The share of the pattern's shapes to draw: 1 draws them all. A phone passes
+   * less, so fewer shapes are painted each frame; 1 is the default, which keeps a
+   * saved image at full quality.
+   */
+  detail?: number
 }
 
 /**
@@ -78,7 +86,7 @@ export function drawPattern(
   time: number,
   options: PatternDrawOptions = {},
 ): void {
-  const { background, view } = options
+  const { background, view, detail = 1 } = options
 
   if (background) {
     ctx.save()
@@ -101,6 +109,10 @@ export function drawPattern(
   const spin = pattern.rotation + time * SPIN_RATE
   const breath = 1 + BREATH * Math.sin((time / BREATH_PERIOD) * Math.PI * 2)
 
+  // On a phone fewer shapes are painted per frame. They are spread evenly across
+  // the pattern, so it still reads as the same design, just a little lighter.
+  const keep = detailCount(pattern.shapes.length, detail)
+
   // The main design: its diameter is the height of the strip.
   const mainRadius = (visible / 2) * MAIN_FIT * breath
   const mainLength = mainRadius / extent
@@ -117,10 +129,10 @@ export function drawPattern(
   // tall, narrow screen it already reaches both edges, so the extra pass is skipped.
   ctx.globalCompositeOperation = 'source-over'
   if (mainRadius < width / 2) {
-    paintWedges(ctx, pattern, palette, time, cover / extent, extent, half, spin, OUTER_ALPHA)
+    paintWedges(ctx, pattern, palette, time, cover / extent, extent, half, spin, OUTER_ALPHA, keep)
   }
   // The main design last, cleanly on top of the faint outer copy.
-  paintWedges(ctx, pattern, palette, time, mainLength, extent, half, spin, 1)
+  paintWedges(ctx, pattern, palette, time, mainLength, extent, half, spin, 1, keep)
 
   ctx.globalCompositeOperation = 'source-over'
   ctx.restore()
@@ -142,23 +154,26 @@ function patternExtent(pattern: Pattern): number {
 
 /** Soft coloured halo behind everything, so the shapes bloom out of a light. */
 function paintHalo(ctx: CanvasRenderingContext2D, reach: number, palette: Palette): void {
-  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * 1.1)
-  gradient.addColorStop(0, withAlpha(palette[0], 0.42))
-  gradient.addColorStop(0.4, withAlpha(palette[1], 0.22))
-  gradient.addColorStop(0.75, withAlpha(palette[2], 0.1))
-  gradient.addColorStop(1, withAlpha(palette[2], 0))
-
-  ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.fillStyle = gradient
-  ctx.fillRect(-reach, -reach, reach * 2, reach * 2)
-  ctx.restore()
+  // The colours never change for a given palette, so the glow is drawn from a
+  // cached picture instead of building a fresh radial gradient every frame.
+  drawGlow(
+    ctx,
+    reach * 1.1,
+    [
+      [0, withAlpha(palette[0], 0.42)],
+      [0.4, withAlpha(palette[1], 0.22)],
+      [0.75, withAlpha(palette[2], 0.1)],
+      [1, withAlpha(palette[2], 0)],
+    ],
+    1,
+  )
 }
 
 /**
  * Draws the whole kaleidoscope once at a given size: every wedge, each flipped on
  * its own seam. `alpha` scales the whole pass, which is how the outer layer is kept
- * faint without a second set of drawing rules.
+ * faint without a second set of drawing rules. `keep` is how many of the pattern's
+ * shapes each wedge paints.
  */
 function paintWedges(
   ctx: CanvasRenderingContext2D,
@@ -170,6 +185,7 @@ function paintWedges(
   half: number,
   spin: number,
   alpha: number,
+  keep: number,
 ): void {
   // Big enough to hold the design's own tips, plus a little for their lit edges.
   const clipRadius = length * extent * 1.06
@@ -180,7 +196,7 @@ function paintWedges(
       ctx.save()
       ctx.rotate(angle)
       ctx.scale(1, mirror)
-      paintHalfWedge(ctx, length, clipRadius, half, wedge, pattern, palette, time, alpha)
+      paintHalfWedge(ctx, length, clipRadius, half, wedge, pattern, palette, time, alpha, keep)
       ctx.restore()
     }
   }
@@ -201,6 +217,7 @@ function paintHalfWedge(
   palette: Palette,
   time: number,
   alpha: number,
+  keep: number,
 ): void {
   ctx.save()
   // Keep every shape inside its own wedge. Clipping at the wedge's seams is what
@@ -211,7 +228,11 @@ function paintHalfWedge(
   ctx.closePath()
   ctx.clip()
 
-  for (const shape of pattern.shapes) {
+  const total = pattern.shapes.length
+  for (let index = 0; index < total; index += 1) {
+    // On a phone only a spread-out share of the shapes is drawn.
+    if (!keepsPiece(index, total, keep)) continue
+    const shape = pattern.shapes[index]
     const inside = shape.spread * half
     const radius = shape.size * length
     // Rotating the palette by the wedge index sends the colours around the ring.

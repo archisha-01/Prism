@@ -1,6 +1,7 @@
 import type { SceneFrame } from './frame'
+import { drawGlow } from './glow'
 import { SEGMENTS } from './kaleidoscope'
-import { clamp01, easeOutBack, lerp, smoothstep } from './math'
+import { clamp01, detailCount, easeOutBack, keepsPiece, lerp, smoothstep } from './math'
 import { settlePalette, withAlpha, type Palette } from './palette'
 import { strokeNeon, traceSharp, type Point } from './shapes'
 
@@ -116,7 +117,11 @@ export function drawChaos(
   // Snap eases past 1 on purpose: the shards overshoot then settle, like a click.
   const snap = easeOutBack(progress / ASSEMBLE_END)
   const settled = clamp01(snap)
-  const settledPalette = settlePalette(palette, settled)
+  // The shards cool towards the palette's second half as they settle. Rounding how
+  // far along they are to a few steps keeps the cached halo picture the same for a
+  // while, instead of a slightly different one on every single frame.
+  const cooling = Math.round(settled * 10) / 10
+  const settledPalette = settlePalette(palette, cooling)
   const breath = 1 + 0.035 * pulse * settled
   const drift = (1 - settled) * reach * 0.05
 
@@ -127,7 +132,11 @@ export function drawChaos(
   ctx.globalCompositeOperation = 'source-over'
   ctx.rotate(time * 0.05 * settled)
 
-  for (const piece of PIECES) {
+  // On a phone only a spread-out share of the shards is drawn per frame.
+  const keep = detailCount(PIECES.length, frame.detail)
+  for (let index = 0; index < PIECES.length; index += 1) {
+    if (!keepsPiece(index, PIECES.length, keep)) continue
+    const piece = PIECES[index]
     const color = settledPalette[piece.colorIndex]
     const x =
       lerp(piece.scatterX, piece.homeX, snap) * reach +
@@ -164,17 +173,19 @@ function paintHalo(
   palette: Palette,
 ): void {
   const strength = 0.12 + 0.55 * settled + 0.05 * pulse
-  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * lerp(0.2, 1.05, settled))
-  gradient.addColorStop(0, withAlpha(palette[0], 0.4 * strength))
-  gradient.addColorStop(0.4, withAlpha(palette[1], 0.24 * strength))
-  gradient.addColorStop(0.75, withAlpha(palette[2], 0.1 * strength))
-  gradient.addColorStop(1, withAlpha(palette[2], 0))
-
-  ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.fillStyle = gradient
-  ctx.fillRect(-reach, -reach, reach * 2, reach * 2)
-  ctx.restore()
+  // The colours are fixed for a given palette, so the glow comes from a cached
+  // picture; only how strongly it is laid down changes from frame to frame.
+  drawGlow(
+    ctx,
+    reach * lerp(0.2, 1.05, settled),
+    [
+      [0, withAlpha(palette[0], 0.4)],
+      [0.4, withAlpha(palette[1], 0.24)],
+      [0.75, withAlpha(palette[2], 0.1)],
+      [1, withAlpha(palette[2], 0)],
+    ],
+    strength,
+  )
 }
 
 /**

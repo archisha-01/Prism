@@ -9,6 +9,8 @@ export type SceneFrame = {
   time: number
   /** Sine wave in -1..1 that drives the slow pulse. Stays 0 for reduced motion. */
   pulse: number
+  /** Share of the scene's pieces to draw: 1 on a laptop, less on a phone. */
+  detail: number
 }
 
 /** A function that paints one frame of a scene. */

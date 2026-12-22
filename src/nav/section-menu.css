@@ -110,3 +110,11 @@
     transition: none;
   }
 }
+
+/* On a phone or tablet the current dot keeps its pink but drops the wide blurred
+   glow, which is the costly part to paint on every scroll. */
+@media (pointer: coarse), (max-width: 719px) {
+  .section-menu__item[aria-current='true'] .section-menu__dot {
+    box-shadow: 0 0 6px rgba(255, 78, 173, 0.7);
+  }
+}

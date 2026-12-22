@@ -3,7 +3,8 @@ import { SHARD_SHAPES } from './chaos'
 import { traceBlend } from './duality'
 import { HEXAGON, PETAL, SHARD, type EmergenceLayout, type EmergencePiece } from './emergenceLayout'
 import type { SceneFrame } from './frame'
-import { clamp01, easeInOutCubic, easeOutCubic, lerp, smoothstep } from './math'
+import { drawGlow } from './glow'
+import { clamp01, detailCount, easeInOutCubic, easeOutCubic, keepsPiece, lerp, smoothstep } from './math'
 import { mixColorsVivid, withAlpha, type EmergencePalette } from './palette'
 import { strokeNeon, tracePolygon, traceSharp, type Point } from './shapes'
 
@@ -87,7 +88,11 @@ export function drawEmergence(
 
   paintHalo(ctx, reach, bright, life, pulse, palette)
 
-  for (const piece of layout.pieces) {
+  // On a phone only a spread-out share of the pieces is drawn per frame.
+  const keep = detailCount(layout.pieces.length, frame.detail)
+  for (let index = 0; index < layout.pieces.length; index += 1) {
+    if (!keepsPiece(index, layout.pieces.length, keep)) continue
+    const piece = layout.pieces[index]
     // Each echo keeps its own world's accent, warming towards the light as it shines.
     const colour = mixColorsVivid(
       palette.echoes[piece.echo],
@@ -193,17 +198,19 @@ function paintHalo(
   palette: EmergencePalette,
 ): void {
   const strength = (0.05 + 0.75 * bright + 0.05 * pulse) * life
-  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * (0.5 + 0.7 * bright))
-  gradient.addColorStop(0, withAlpha(palette.light[0], 0.42 * strength))
-  gradient.addColorStop(0.45, withAlpha(palette.light[1], 0.24 * strength))
-  gradient.addColorStop(0.8, withAlpha(palette.echoes[1], 0.1 * strength))
-  gradient.addColorStop(1, withAlpha(palette.echoes[1], 0))
-
-  ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.fillStyle = gradient
-  ctx.fillRect(-reach, -reach, reach * 2, reach * 2)
-  ctx.restore()
+  // The colours are fixed for the palette, so the glow is drawn from a cached
+  // picture rather than a fresh gradient on every frame.
+  drawGlow(
+    ctx,
+    reach * (0.5 + 0.7 * bright),
+    [
+      [0, withAlpha(palette.light[0], 0.42)],
+      [0.45, withAlpha(palette.light[1], 0.24)],
+      [0.8, withAlpha(palette.echoes[1], 0.1)],
+      [1, withAlpha(palette.echoes[1], 0)],
+    ],
+    strength,
+  )
 }
 
 /** Bright threads of light flowing outwards from the heart of the pattern. */
@@ -257,18 +264,17 @@ function paintCore(
   if (strength <= 0.01) return
 
   const radius = reach * CORE_RADIUS * (1 + 0.08 * pulse)
-  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius)
   // Kept soft on purpose: the closing line sits right here, so the heart is warm
-  // rather than blinding. The surrounding halo and rays still carry the peak.
-  gradient.addColorStop(0, withAlpha(palette.light[1], 0.3 * strength))
-  gradient.addColorStop(0.28, withAlpha(palette.light[0], 0.18 * strength))
-  gradient.addColorStop(1, withAlpha(palette.light[0], 0))
-
-  ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.fillStyle = gradient
-  ctx.beginPath()
-  ctx.arc(0, 0, radius, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
+  // rather than blinding. The surrounding halo and rays still carry the peak. The
+  // two colours are fixed for the palette, so the heart is drawn from a cached glow.
+  drawGlow(
+    ctx,
+    radius,
+    [
+      [0, withAlpha(palette.light[1], 0.3)],
+      [0.28, withAlpha(palette.light[0], 0.18)],
+      [1, withAlpha(palette.light[0], 0)],
+    ],
+    strength,
+  )
 }

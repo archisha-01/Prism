@@ -70,3 +70,13 @@
     10px 0 40px rgba(255, 200, 61, 0.5),
     0 0 46px rgba(255, 126, 182, 0.4);
 }
+
+/* On a phone or tablet the wide blurred halos are swapped for one tight one:
+   the same readable words, without the costly big blurs. */
+@media (pointer: coarse), (max-width: 719px) {
+  .becoming__line {
+    text-shadow:
+      0 0 8px rgba(9, 7, 14, 0.92),
+      0 0 16px rgba(255, 200, 61, 0.45);
+  }
+}

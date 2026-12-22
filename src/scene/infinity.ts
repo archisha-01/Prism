@@ -1,5 +1,6 @@
 import type { SceneFrame } from './frame'
-import { clamp01, easeInOutCubic, lerp, smoothstep } from './math'
+import { drawGlow } from './glow'
+import { clamp01, detailCount, easeInOutCubic, keepsPiece, lerp, smoothstep } from './math'
 import { withAlpha, type Palette } from './palette'
 import { strokeNeon, tracePolygon } from './shapes'
 
@@ -76,8 +77,11 @@ export function drawInfinity(
   // on top. The hard cap keeps the shape count fixed no matter the screen.
   const firstRing = Math.max(0, Math.ceil(camera))
   const lastRing = Math.min(RING_TOTAL, firstRing + RING_LIMIT)
+  // On a phone only a spread-out share of the tunnel's rings is drawn per frame.
+  const keep = detailCount(RING_LIMIT, frame.detail)
 
   for (let index = firstRing; index < lastRing; index += 1) {
+    if (!keepsPiece(index - firstRing, lastRing - firstRing, keep)) continue
     const depth = index - camera
     const alpha = ringAlpha(depth, reveal)
     if (alpha <= 0.004) continue
@@ -144,18 +148,19 @@ function paintGlow(
   palette: Palette,
 ): void {
   const strength = 0.3 + 0.6 * grow + 0.06 * pulse
-  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * lerp(0.25, 1, grow))
-  // Cyan at the heart into electric blue into a violet edge.
-  gradient.addColorStop(0, withAlpha(palette[1], 0.45 * strength))
-  gradient.addColorStop(0.35, withAlpha(palette[0], 0.26 * strength))
-  gradient.addColorStop(0.7, withAlpha(palette[3], 0.1 * strength))
-  gradient.addColorStop(1, withAlpha(palette[3], 0))
-
-  ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.fillStyle = gradient
-  ctx.fillRect(-reach, -reach, reach * 2, reach * 2)
-  ctx.restore()
+  // Cyan at the heart into electric blue into a violet edge. The colours are fixed
+  // for a palette, so the glow is drawn from a cached picture, not a new gradient.
+  drawGlow(
+    ctx,
+    reach * lerp(0.25, 1, grow),
+    [
+      [0, withAlpha(palette[1], 0.45)],
+      [0.35, withAlpha(palette[0], 0.26)],
+      [0.7, withAlpha(palette[3], 0.1)],
+      [1, withAlpha(palette[3], 0)],
+    ],
+    strength,
+  )
 }
 
 /**

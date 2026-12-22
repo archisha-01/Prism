@@ -1,11 +1,18 @@
 import { useEffect, type RefObject } from 'react'
+import { maxPixelRatio, onQualityChange, pieceDetail } from '../perf/quality'
 import type { SceneDraw } from '../scene/frame'
 import { clamp01 } from '../scene/math'
 
-/** Bigger than 2 does not look better, it just costs battery. */
-const MAX_PIXEL_RATIO = 2
 /** Seconds for one full in-and-out of the idle pulse. */
 const PULSE_PERIOD = 3.2
+
+/**
+ * Showing or hiding a phone's browser toolbar only nudges the height by about
+ * this much. Rebuilding the canvas for a nudge like that would throw away its
+ * bitmap in the middle of a scroll, so small height-only changes are ignored and
+ * the browser simply stretches the picture it already has.
+ */
+const TOOLBAR_SLACK = 120
 
 type Options = {
   canvasRef: RefObject<HTMLCanvasElement | null>
@@ -26,6 +33,10 @@ type Options = {
  * scroll is already smoothed by `useSmoothScroll`, so there is a single smooth
  * layer for the whole page: no value is stored between frames, which also means a
  * scene that comes back into view can never start from a stale one.
+ *
+ * On a phone the pixel density is capped lower and the scene is asked for fewer
+ * pieces. If the automatic safety net steps the quality down, the canvas is
+ * rebuilt once at the new density.
  */
 export function useSceneCanvas({
   canvasRef,
@@ -42,19 +53,33 @@ export function useSceneCanvas({
 
     let width = 0
     let height = 0
+    let ratio = 0
     let onScreen = true
 
-    const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
-      width = canvas.clientWidth
-      height = canvas.clientHeight
+    const resize = (force = false) => {
+      const nextRatio = maxPixelRatio()
+      const nextWidth = canvas.clientWidth
+      const nextHeight = canvas.clientHeight
+
+      if (
+        !force &&
+        nextWidth === width &&
+        Math.abs(nextHeight - height) <= TOOLBAR_SLACK &&
+        nextRatio === ratio
+      ) {
+        return
+      }
+
+      width = nextWidth
+      height = nextHeight
+      ratio = nextRatio
       canvas.width = Math.max(1, Math.round(width * ratio))
       canvas.height = Math.max(1, Math.round(height * ratio))
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     }
-    resize()
+    resize(true)
 
-    const sizeObserver = new ResizeObserver(resize)
+    const sizeObserver = new ResizeObserver(() => resize())
     sizeObserver.observe(canvas)
 
     const onScreenObserver = new IntersectionObserver(
@@ -64,6 +89,9 @@ export function useSceneCanvas({
       { threshold: 0 },
     )
     onScreenObserver.observe(canvas)
+
+    // Stepping the quality down changes the pixel density, so rebuild the canvas once.
+    const stopWatchingQuality = onQualityChange(() => resize(true))
 
     let frame = 0
     let elapsed = 0
@@ -81,7 +109,7 @@ export function useSceneCanvas({
 
       const pulse = reducedMotion ? 0 : Math.sin((elapsed / PULSE_PERIOD) * Math.PI * 2)
       if (onScreen) {
-        draw(ctx, { width, height, progress: value, time: elapsed, pulse })
+        draw(ctx, { width, height, progress: value, time: elapsed, pulse, detail: pieceDetail() })
       }
       onFrame?.(value)
 
@@ -93,6 +121,7 @@ export function useSceneCanvas({
       cancelAnimationFrame(frame)
       sizeObserver.disconnect()
       onScreenObserver.disconnect()
+      stopWatchingQuality()
     }
   }, [canvasRef, progress, reducedMotion, draw, onFrame])
 }

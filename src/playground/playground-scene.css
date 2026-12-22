@@ -286,3 +286,11 @@
     text-align: center;
   }
 }
+
+/* On a phone or tablet the panel drops its background blur, which is expensive to
+   repaint on every scroll; its own gradient already keeps the controls readable. */
+@media (pointer: coarse), (max-width: 719px) {
+  .playground__panel {
+    backdrop-filter: none;
+  }
+}

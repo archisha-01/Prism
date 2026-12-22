@@ -1,5 +1,6 @@
 import type { SceneFrame } from './frame'
-import { clamp01, easeInOutCubic, easeOutCubic, lerp, smoothstep } from './math'
+import { drawGlow } from './glow'
+import { clamp01, detailCount, easeInOutCubic, easeOutCubic, keepsPiece, lerp, smoothstep } from './math'
 import { mixColorsVivid, withAlpha, type DualityPalette } from './palette'
 import { strokeNeon } from './shapes'
 
@@ -92,12 +93,15 @@ export function drawDuality(
   const turn = time * 0.04
   const sway = Math.sin(time * SWAY_RATE) * SWAY * counter
   const spin = time * SPIN_RATE * counter
+  // On a phone each wedge paints a spread-out share of its shapes, so the twelve
+  // wedges stay a perfect ring but the whole pattern is lighter.
+  const keep = detailCount(PLACEMENTS.length, frame.detail)
 
   for (let wedge = 0; wedge < WEDGES; wedge += 1) {
     const warm = wedge % 2 === 0
     ctx.save()
     ctx.rotate(turn + wedge * WEDGE_ANGLE + (warm ? sway : -sway))
-    paintWedge(ctx, warm, reach, mirror, spin, palette)
+    paintWedge(ctx, warm, reach, mirror, spin, palette, keep)
     ctx.restore()
   }
 
@@ -122,12 +126,15 @@ function paintWedge(
   mirror: number,
   spin: number,
   palette: DualityPalette,
+  keep: number,
 ): void {
   const roundness = lerp(warm ? ROUND_ORGANIC : ROUND_RIGID, ROUND_BALANCE, mirror)
   const bulge = warm ? lerp(PETAL_BULGE, 0, mirror) : 0
   const dir = warm ? 1 : -1
 
   for (let i = 0; i < PLACEMENTS.length; i += 1) {
+    // On a phone only a spread-out share of the placements is drawn.
+    if (!keepsPiece(i, PLACEMENTS.length, keep)) continue
     const place = PLACEMENTS[i]
     const angle = place.along * WEDGE_ANGLE
     const x = Math.cos(angle) * place.out * reach
@@ -201,19 +208,20 @@ function paintGlow(
   palette: DualityPalette,
 ): void {
   const strength = 0.3 + 0.6 * progress + 0.06 * pulse
-  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * lerp(0.55, 1.15, progress))
-  // A balanced centre colour between the two families, with a warm shoulder and
-  // a cool shoulder, so the halo carries both worlds without going white.
-  gradient.addColorStop(0, withAlpha(mixColorsVivid(palette.warm[0], palette.cool[1], 0.5), 0.42 * strength))
-  gradient.addColorStop(0.4, withAlpha(palette.warm[2], 0.16 * strength))
-  gradient.addColorStop(0.72, withAlpha(palette.cool[1], 0.14 * strength))
-  gradient.addColorStop(1, withAlpha(palette.cool[1], 0))
-
-  ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.fillStyle = gradient
-  ctx.fillRect(-reach, -reach, reach * 2, reach * 2)
-  ctx.restore()
+  // A balanced centre colour between the two families, with a warm shoulder and a
+  // cool shoulder. All four are fixed for a palette, so the glow is drawn from a
+  // cached picture rather than a fresh gradient every frame.
+  drawGlow(
+    ctx,
+    reach * lerp(0.55, 1.15, progress),
+    [
+      [0, withAlpha(mixColorsVivid(palette.warm[0], palette.cool[1], 0.5), 0.42)],
+      [0.4, withAlpha(palette.warm[2], 0.16)],
+      [0.72, withAlpha(palette.cool[1], 0.14)],
+      [1, withAlpha(palette.cool[1], 0)],
+    ],
+    strength,
+  )
 }
 
 /**

@@ -32,3 +32,17 @@ export function easeOutBack(t: number): number {
 
 /** Degrees to radians. */
 export const rad = (degrees: number) => (degrees * Math.PI) / 180
+
+/** How many of `total` pieces to draw at a given detail: 1 = all, 0.6 = a bit over half. */
+export function detailCount(total: number, detail: number): number {
+  return Math.max(1, Math.min(total, Math.round(total * detail)))
+}
+
+/**
+ * True when index `i` of `total` is one of `keep` picks spread evenly across them.
+ * A phone uses this to draw a share of a scene's pieces: the picks are spread over
+ * the whole pattern, so the scene still looks complete, just lighter.
+ */
+export function keepsPiece(i: number, total: number, keep: number): boolean {
+  return Math.floor(((i + 1) * keep) / total) !== Math.floor((i * keep) / total)
+}

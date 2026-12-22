@@ -69,3 +69,13 @@
     -12px 0 40px rgba(255, 179, 71, 0.55),
     12px 0 40px rgba(43, 107, 255, 0.7);
 }
+
+/* On a phone or tablet the wide blurred halos are swapped for one tight one:
+   the same readable words, without the costly big blurs. */
+@media (pointer: coarse), (max-width: 719px) {
+  .duality__line {
+    text-shadow:
+      0 0 8px rgba(9, 7, 14, 0.9),
+      0 0 16px rgba(43, 107, 255, 0.6);
+  }
+}

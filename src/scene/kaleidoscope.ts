@@ -1,5 +1,6 @@
 import type { SceneFrame } from './frame'
-import { clamp01, easeInOutCubic, lerp, rad, smoothstep } from './math'
+import { drawGlow } from './glow'
+import { clamp01, detailCount, easeInOutCubic, keepsPiece, lerp, rad, smoothstep } from './math'
 import { withAlpha, type Palette } from './palette'
 
 /** How many mirrored wedges the finished bloom is built from. */
@@ -57,7 +58,11 @@ export function drawKaleidoscope(
   // the bright overlaps from washing out to white.
   ctx.globalCompositeOperation = 'source-over'
 
+  // On a phone only a spread-out share of the wedges is drawn per frame.
+  const keep = detailCount(SEGMENTS, frame.detail)
+
   for (let wedge = 0; wedge < SEGMENTS; wedge += 1) {
+    if (!keepsPiece(wedge, SEGMENTS, keep)) continue
     const born = (wedge / SEGMENTS) * WEDGE_SPREAD
     const alpha = smoothstep(born, born + WEDGE_FADE, progress)
     if (alpha <= 0.002) continue
@@ -86,18 +91,19 @@ function paintGlow(
   palette: Palette,
 ): void {
   const strength = 0.35 + 0.65 * grow + 0.08 * pulse
-  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * lerp(0.4, 1.1, grow))
   // Main colour into accent into second accent: bright but never a white core.
-  gradient.addColorStop(0, withAlpha(palette[0], 0.5 * strength))
-  gradient.addColorStop(0.35, withAlpha(palette[1], 0.3 * strength))
-  gradient.addColorStop(0.7, withAlpha(palette[2], 0.12 * strength))
-  gradient.addColorStop(1, withAlpha(palette[2], 0))
-
-  ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.fillStyle = gradient
-  ctx.fillRect(-reach, -reach, reach * 2, reach * 2)
-  ctx.restore()
+  // The colours are fixed for the palette, so the glow comes from a cached picture.
+  drawGlow(
+    ctx,
+    reach * lerp(0.4, 1.1, grow),
+    [
+      [0, withAlpha(palette[0], 0.5)],
+      [0.35, withAlpha(palette[1], 0.3)],
+      [0.7, withAlpha(palette[2], 0.12)],
+      [1, withAlpha(palette[2], 0)],
+    ],
+    strength,
+  )
 }
 
 /**
