@@ -40,6 +40,25 @@ export const DUALITY_PALETTE: DualityPalette = {
   background: '#09070E',
 }
 
+/**
+ * World 4, "Becoming": the colours of something growing. Deep emerald and lime
+ * are the base, gold is the warmth it reaches for and rose is the blossom. The
+ * `cold` green-blue is the tint the whole world starts under, before it warms.
+ */
+export type BecomingPalette = {
+  /** The four colours it becomes: emerald, lime, gold and blossom rose. */
+  warm: readonly [string, string, string, string]
+  /** The cold, green-blue wash everything sits under before it warms up. */
+  cold: string
+  background: string
+}
+
+export const BECOMING_PALETTE: BecomingPalette = {
+  warm: ['#0FBF7A', '#B6F24A', '#FFC83D', '#FF7EB6'],
+  cold: '#2AA7C9',
+  background: '#09070E',
+}
+
 /** Turns "#7117B8" + 0.4 into "rgba(113, 23, 184, 0.4)". */
 export function withAlpha(hex: string, alpha: number): string {
   const [red, green, blue] = toChannels(hex)

@@ -1,5 +1,6 @@
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion'
 import { useSmoothScroll } from './hooks/useSmoothScroll'
+import { BecomingScene } from './scene/BecomingScene'
 import { ChaosScene } from './scene/ChaosScene'
 import { DualityScene } from './scene/DualityScene'
 import { InfinityScene } from './scene/InfinityScene'
@@ -15,6 +16,7 @@ function App() {
       <ChaosScene />
       <InfinityScene />
       <DualityScene />
+      <BecomingScene />
     </main>
   )
 }
