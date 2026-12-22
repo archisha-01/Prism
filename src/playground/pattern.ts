@@ -1,5 +1,5 @@
 import { lerp, rad } from '../scene/math'
-import type { Universe } from '../scene/palette'
+import { mixColorsVivid, PLAYGROUND_PALETTES, type Palette, type Universe } from '../scene/palette'
 
 /**
  * Everything that decides one pattern. Kept as plain data so the controls map
@@ -51,6 +51,8 @@ export type PatternShape = {
 export type Pattern = {
   /** The settings, rounded into the range each control actually offers. */
   settings: PlaygroundSettings
+  /** The four colours this variation draws in: the universe's family, twisted by the seed. */
+  palette: Palette
   /** How many wedges to fold the half-wedge into. */
   segments: number
   /** The pattern's base turn, in radians. */
@@ -77,6 +79,12 @@ export const MAX_SHAPES = 150
 
 /** The seed is a plain number; this is its ceiling, so a link can never carry a silly value. */
 export const MAX_SEED = 0xffffff
+
+/**
+ * Keeps the colour draw on its own stream, away from the shapes' stream. That way
+ * the twist a seed gives the colours never disturbs where the shapes land.
+ */
+const PALETTE_SALT = 0x9e3779b9
 
 /** A quiet starting pattern: ten wedges, five rings, the opening world's colours. */
 export const DEFAULT_SETTINGS: PlaygroundSettings = {
@@ -146,13 +154,46 @@ function makeShape(random: () => number, ring: number, rings: number): PatternSh
 }
 
 /**
+ * The four colours one variation draws in.
+ *
+ * The universe picks the family, but the seed gives the set a small twist: it
+ * decides which of the four colours comes first and leans each colour a little way
+ * toward its neighbour. Two variations in the same universe therefore never look
+ * alike, and yet the same universe with the same seed always gives the same colours.
+ *
+ * The lean uses the vivid blend, which travels the short way round the colour
+ * wheel and keeps saturation up, so a colourful universe stays vivid instead of
+ * sliding towards grey. Monochrome has no hue to turn, so it simply shifts shade.
+ */
+function makePalette(universe: Universe, seed: number): Palette {
+  const base = PLAYGROUND_PALETTES[universe]
+  const random = makeRandom(seed ^ PALETTE_SALT)
+  const start = Math.floor(random() * base.length)
+  const lean = lerp(0.06, 0.22, random())
+
+  const turned: readonly [string, string, string, string] = [
+    base[start],
+    base[(start + 1) % base.length],
+    base[(start + 2) % base.length],
+    base[(start + 3) % base.length],
+  ]
+
+  return [
+    mixColorsVivid(turned[0], turned[1], lean),
+    mixColorsVivid(turned[1], turned[2], lean),
+    mixColorsVivid(turned[2], turned[3], lean),
+    mixColorsVivid(turned[3], turned[0], lean),
+  ]
+}
+
+/**
  * Turns settings plus a seed into a pattern. This is a pure function: the same
- * settings and seed always give the same shapes, in the same places, with no
- * canvas and no React involved.
+ * settings and seed always give the same shapes, in the same places, in the same
+ * colours, with no canvas and no React involved.
  *
  * Only the seed feeds the randomness, so `rotation` simply turns the pattern,
  * `symmetry` repeats it more or fewer times and `complexity` adds rings outward.
- * Changing those never shuffles the pattern underneath you.
+ * Changing those never shuffles the pattern or its colours underneath you.
  */
 export function buildPattern(settings: PlaygroundSettings): Pattern {
   const normalized: PlaygroundSettings = {
@@ -174,6 +215,7 @@ export function buildPattern(settings: PlaygroundSettings): Pattern {
 
   return {
     settings: normalized,
+    palette: makePalette(normalized.universe, normalized.seed),
     segments: normalized.symmetry,
     rotation: rad(normalized.rotation),
     rings,

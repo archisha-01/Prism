@@ -1,5 +1,4 @@
 import { useEffect, useRef, type RefObject } from 'react'
-import { PLAYGROUND_PALETTES } from '../scene/palette'
 import { drawPattern } from './drawPattern'
 import type { Pattern } from './pattern'
 
@@ -38,14 +37,7 @@ export function usePatternCanvas({ canvasRef, pattern, reducedMotion }: Options)
 
     const render = (elapsed: number) => {
       const current = patternRef.current
-      drawPattern(
-        ctx,
-        width,
-        height,
-        current,
-        PLAYGROUND_PALETTES[current.settings.universe],
-        elapsed,
-      )
+      drawPattern(ctx, width, height, current, current.palette, elapsed)
     }
 
     const resize = () => {
@@ -103,13 +95,6 @@ export function usePatternCanvas({ canvasRef, pattern, reducedMotion }: Options)
     if (!canvas || !ctx) return
     const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-    drawPattern(
-      ctx,
-      canvas.clientWidth,
-      canvas.clientHeight,
-      pattern,
-      PLAYGROUND_PALETTES[pattern.settings.universe],
-      0,
-    )
+    drawPattern(ctx, canvas.clientWidth, canvas.clientHeight, pattern, pattern.palette, 0)
   }, [canvasRef, pattern, reducedMotion])
 }

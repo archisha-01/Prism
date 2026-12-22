@@ -1,4 +1,3 @@
-import { PLAYGROUND_PALETTES } from '../scene/palette'
 import { drawPattern } from './drawPattern'
 import type { Pattern } from './pattern'
 
@@ -38,7 +37,7 @@ export function downloadPatternPng(pattern: Pattern): void {
     EXPORT_SIZE,
     EXPORT_SIZE,
     pattern,
-    PLAYGROUND_PALETTES[pattern.settings.universe],
+    pattern.palette,
     EXPORT_TIME,
     BACKGROUND,
   )

@@ -23,6 +23,34 @@ const STATUS_MS = 2200
 const SYNC_MS = 300
 
 /**
+ * How often each universe comes up when the visitor asks for a variation.
+ * Monochrome is the quiet one, so it lands far less often than the colourful three.
+ */
+const SHUFFLE_WEIGHT: Record<Universe, number> = {
+  cosmic: 1,
+  sunset: 1,
+  acid: 1,
+  mono: 0.35,
+}
+
+/**
+ * Picks the universe for the next variation: always a different one from the one
+ * on screen, and rarely Monochrome, so most variations come out colourful.
+ */
+function pickUniverse(current: Universe): Universe {
+  const others = UNIVERSES.filter((entry) => entry.id !== current)
+  const total = others.reduce((sum, entry) => sum + SHUFFLE_WEIGHT[entry.id], 0)
+
+  let roll = Math.random() * total
+  for (const entry of others) {
+    roll -= SHUFFLE_WEIGHT[entry.id]
+    if (roll <= 0) return entry.id
+  }
+  // Only reached if the roll lands exactly on the end; the last one is as good as any.
+  return others[others.length - 1].id
+}
+
+/**
  * Copies text to the clipboard, falling back to the old select-and-copy trick for
  * browsers that refuse the newer API. Returns whether a copy actually happened.
  */
@@ -160,8 +188,14 @@ export function PatternPlayground() {
     updateSettings((current) => ({ ...current, [key]: value }))
   }
 
+  // A new variation means a new seed and a new colour universe, so it never looks
+  // like the one before it. The sliders are left exactly where they are.
   const shuffle = () => {
-    updateSettings((current) => ({ ...current, seed: Math.floor(Math.random() * MAX_SEED) + 1 }))
+    updateSettings((current) => ({
+      ...current,
+      seed: Math.floor(Math.random() * MAX_SEED) + 1,
+      universe: pickUniverse(current.universe),
+    }))
   }
 
   const download = () => {
